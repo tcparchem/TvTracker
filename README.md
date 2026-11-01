@@ -2,7 +2,7 @@
 
 TV Tracker is a small iOS app for the TV shows that you watch.
 It shows the platform of each show and the date and time of the next episode.
-It keeps all of your data on your device.
+It syncs your data through your private iCloud account.
 
 ## Features
 
@@ -45,11 +45,20 @@ Debug builds have a developer menu. Release builds do not have it.
 
 The log stays in memory only. The app deletes it when the app stops. The log does not include poster images.
 
-## Privacy
+## Privacy and iCloud sync
 
-TV Tracker stores your shows only on your device with SwiftData. CloudKit sync is off.
+TV Tracker stores your shows with SwiftData and syncs them through the private database of your iCloud account.
+Only you can read this data. The developer cannot read it.
+If you turn on Advanced Data Protection, iCloud encrypts the data end to end.
+
+- Your shows, watched episodes, watchlist, and notes sync to all of your devices.
+- If you delete the app, your data stays in iCloud. When you install the app again, your data comes back.
+- Alert settings stay on each device.
+- If you are not signed in to iCloud, the app keeps your data on the device. It starts to sync when you sign in.
+- To delete the data from iCloud, open the Settings app and go to **[your name] > iCloud > Manage Storage**.
+
 The app has no account, no analytics, and no telemetry.
-The app sends only anonymous requests for public show data and posters to TVmaze.
+The app also sends anonymous requests for public show data and posters to TVmaze.
 
 ## Data source
 
@@ -73,9 +82,12 @@ The app shows credit to TVmaze in Search, in Settings, and on each show page.
 
 To run the app on an iPhone, do these steps first:
 
-1. Select the `TvTracker` target.
-2. In **Signing & Capabilities**, select your development team.
-3. If necessary, change the bundle identifier `com.trevor.TvTracker`.
+1. Make sure that you are a member of the Apple Developer Program. iCloud sync does not operate with a free Personal Team.
+2. Select the `TvTracker` target.
+3. In **Signing & Capabilities**, select your development team.
+4. If you change the bundle identifier `com.trevor.TvTracker`, also change the iCloud container `iCloud.com.trevor.TvTracker`. Change it in `TvTracker.entitlements` and in `TrackerStore.iCloudContainerIdentifier`.
+
+To test sync, sign in to iCloud on the device or simulator. Then add a show on one device and look for it on a different device.
 
 To see the app with sample data and no network, add these launch arguments to the scheme:
 

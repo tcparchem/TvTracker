@@ -3,9 +3,11 @@ import SwiftData
 
 public enum TrackerMigrationPlan: SchemaMigrationPlan {
     public static var schemas: [any VersionedSchema.Type] {
-        [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self]
+        [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self]
     }
-    public static var stages: [MigrationStage] { [migrateV1toV2, migrateV2toV3, migrateV3toV4] }
+    public static var stages: [MigrationStage] {
+        [migrateV1toV2, migrateV2toV3, migrateV3toV4, migrateV4toV5]
+    }
 
     /// Adds season episodes and per-show alerts. Existing shows are marked as never refreshed so
     /// their episodes load on the next launch.
@@ -51,7 +53,23 @@ extension TrackerMigrationPlan {
             didMigrate: { context in
                 for show in try context.fetch(FetchDescriptor<SchemaV4.TrackedShow>()) {
                     show.lastRefreshedAt = nil
-                    show.marksAiredEpisodesWatchedOnRefresh = show.watchStatus == .watched
+                    show.marksAiredEpisodesWatchedOnRefresh = show.watchStatusRawValue == WatchStatus.watched.rawValue
+                }
+                try context.save()
+            }
+        )
+    }
+
+    /// Makes the store compatible with CloudKit: drops the unique constraint and gives each show a
+    /// sync key.
+    static var migrateV4toV5: MigrationStage {
+        .custom(
+            fromVersion: SchemaV4.self,
+            toVersion: SchemaV5.self,
+            willMigrate: nil,
+            didMigrate: { context in
+                for show in try context.fetch(FetchDescriptor<SchemaV5.TrackedShow>()) where show.syncKey.isEmpty {
+                    show.syncKey = UUID().uuidString
                 }
                 try context.save()
             }
@@ -59,17 +77,30 @@ extension TrackerMigrationPlan {
     }
 }
 
-/// Builds the app's SwiftData container. Data stays on this device: CloudKit is explicitly off.
+/// Builds the app's SwiftData container. The app syncs it through the user's private iCloud
+/// database; previews and tests keep it local.
 public enum TrackerStore {
-    public static var currentSchema: Schema { Schema(versionedSchema: SchemaV4.self) }
+    public static var currentSchema: Schema { Schema(versionedSchema: SchemaV5.self) }
+
+    /// The CloudKit container in the app's entitlements.
+    public static let iCloudContainerIdentifier = "iCloud.com.trevor.TvTracker"
 
     /// - Parameters:
     ///   - inMemory: Keeps the store in memory only, for previews and tests.
     ///   - url: A custom store location; `nil` uses the app's default location.
-    public static func makeContainer(inMemory: Bool = false, url: URL? = nil) throws -> ModelContainer {
+    ///   - syncsWithICloud: Mirrors the store to the user's private iCloud database. The app must have
+    ///     the iCloud entitlement. Without an iCloud account, the store works locally until one is
+    ///     added.
+    public static func makeContainer(
+        inMemory: Bool = false,
+        url: URL? = nil,
+        syncsWithICloud: Bool = false
+    ) throws -> ModelContainer {
+        let database: ModelConfiguration.CloudKitDatabase =
+            syncsWithICloud && !inMemory ? .private(iCloudContainerIdentifier) : .none
         let configuration =
             if let url {
-                ModelConfiguration(schema: currentSchema, url: url, cloudKitDatabase: .none)
+                ModelConfiguration(schema: currentSchema, url: url, cloudKitDatabase: database)
             } else {
                 ModelConfiguration(
                     "TvTracker",
@@ -77,7 +108,7 @@ public enum TrackerStore {
                     isStoredInMemoryOnly: inMemory,
                     allowsSave: true,
                     groupContainer: .none,
-                    cloudKitDatabase: .none
+                    cloudKitDatabase: database
                 )
             }
         return try ModelContainer(

@@ -1,3 +1,6 @@
+import CloudKit
+import Combine
+import CoreData
 import SwiftUI
 import TrackerKit
 
@@ -5,6 +8,7 @@ struct RootView: View {
     @Environment(ShowLibrary.self) private var library
     @Environment(EpisodeNotifications.self) private var notifications
     @Environment(AppRouter.self) private var router
+    @Environment(ICloudSync.self) private var iCloudSync
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -44,6 +48,19 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in
             // Alert text includes local times, so it must be rewritten for the new time zone.
             notifications.setNeedsReschedule()
+        }
+        .onReceive(
+            NotificationCenter.default.publisher(for: .NSPersistentStoreRemoteChange).receive(on: RunLoop.main)
+        ) { _ in
+            // Another device changed the library through iCloud.
+            library.mergeDuplicates()
+            notifications.setNeedsReschedule()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .CKAccountChanged).receive(on: RunLoop.main)) { _ in
+            Task { await iCloudSync.refreshStatus() }
+        }
+        .task {
+            await iCloudSync.refreshStatus()
         }
     }
 

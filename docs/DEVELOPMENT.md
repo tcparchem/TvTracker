@@ -55,15 +55,19 @@ Use this procedure when the app must show more data from the API.
 Use this procedure for each change to a stored property of `TrackedShow`.
 A change to a stored property without a new schema version can stop the app at launch.
 
-1. Copy `Persistence/SchemaV4.swift` to `Persistence/SchemaV5.swift`.
-2. In `SchemaV5.swift`, change the enum name to `SchemaV5` and the version to `Schema.Version(5, 0, 0)`.
-3. Make your change to `SchemaV5.TrackedShow`. Give each new property a default value or make it optional.
-4. Change `public typealias TrackedShow` to `SchemaV5.TrackedShow`.
-5. Freeze `SchemaV4`. Remove all methods and computed properties. Keep each stored property with the same name, type, attributes, and default value. Refer to `SchemaV3.swift` for an example.
-6. In `TrackerStore.swift`, add `SchemaV5.self` to `schemas`.
-7. Add a `migrateV4toV5` stage to `stages`. If the new data comes from TVmaze, set `lastRefreshedAt` to `nil` in `didMigrate`.
-8. Change `currentSchema` to `SchemaV5`.
-9. Add a test to `MigrationTests` that saves a `SchemaV4` store on disk and opens it with `TrackerStore.makeContainer(url:)`.
+WARNING: The store syncs through CloudKit. Only add properties. Do not remove, rename, or change the type of a property. Do not add a unique constraint.
+
+1. Copy `Persistence/SchemaV5.swift` to `Persistence/SchemaV6.swift`.
+2. In `SchemaV6.swift`, change the enum name to `SchemaV6` and the version to `Schema.Version(6, 0, 0)`.
+3. Add the property to `SchemaV6.TrackedShow`. Give it a default value or make it optional.
+4. Change `public typealias TrackedShow` to `SchemaV6.TrackedShow`.
+5. Freeze `SchemaV5`. Remove all methods and computed properties. Keep each stored property with the same name, type, attributes, and default value. Refer to `SchemaV4.swift` for an example.
+6. In `TrackerStore.swift`, add `SchemaV6.self` to `schemas`.
+7. Add a `migrateV5toV6` stage to `stages`. If the new data comes from TVmaze, set `lastRefreshedAt` to `nil` in `didMigrate`.
+8. Change `currentSchema` to `SchemaV6`.
+9. Add a test to `MigrationTests` that saves a `SchemaV5` store on disk and opens it with `TrackerStore.makeContainer(url:)`.
+10. Run `make test-unit`. Make sure that `CloudKitCompatibilityTests` passes.
+11. Before a TestFlight or App Store release, deploy the schema to production in the [CloudKit Console](https://icloud.developer.apple.com).
 
 WARNING: Do not change the fields of `Episode` or `AiringSlot`. All schema versions store these types. Make a new type instead.
 
@@ -141,6 +145,17 @@ Do these steps for each visual change:
 3. Run `make test`. Make sure that all tests pass.
 4. Run `make build-release`. Make sure that the build succeeds.
 5. Make sure that the builds have no warnings.
+
+## Test iCloud sync
+
+1. Sign in to iCloud on two devices or simulators with the same Apple Account.
+2. Run the app on the two devices.
+3. Open **Settings** in the app. Make sure that it shows **Syncing with iCloud**.
+4. Add a show on the first device.
+5. Wait for the show to appear on the second device. This can take some minutes on a simulator.
+6. To examine the records, open the [CloudKit Console](https://icloud.developer.apple.com) and select `iCloud.com.trevor.TvTracker`.
+
+NOTE: The error `CKAccountStatusNoAccount` in the log is correct when no iCloud account is signed in. The app then keeps the data on the device.
 
 ## Problems and remedies
 

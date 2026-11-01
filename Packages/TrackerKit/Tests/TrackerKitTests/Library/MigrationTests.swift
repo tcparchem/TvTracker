@@ -111,4 +111,36 @@ struct MigrationTests {
         #expect(shows[0].marksAiredEpisodesWatchedOnRefresh, "Finished shows get their episodes marked")
         #expect(!shows[1].marksAiredEpisodesWatchedOnRefresh)
     }
+
+    @Test func versionFourStoreBecomesCloudKitCompatible() throws {
+        let directory = URL.temporaryDirectory.appending(path: "MigrationTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "TvTracker.store")
+
+        do {
+            let schema = Schema(versionedSchema: SchemaV4.self)
+            let container = try ModelContainer(
+                for: schema,
+                configurations: ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+            )
+            for id in 1...2 {
+                let show = SchemaV4.TrackedShow(
+                    showID: id, name: "Show \(id)", watchStatusRawValue: "watching", addedAt: .now)
+                show.watchedEpisodeIDs = [10, 11]
+                show.lastRefreshedAt = .now
+                container.mainContext.insert(show)
+            }
+            try container.mainContext.save()
+        }
+
+        let container = try TrackerStore.makeContainer(url: url)
+        let shows = try container.mainContext.fetch(FetchDescriptor<TrackedShow>(sortBy: [SortDescriptor(\.showID)]))
+
+        #expect(shows.map(\.showID) == [1, 2])
+        #expect(shows.allSatisfy { $0.watchedEpisodeIDs == [10, 11] }, "Progress survives")
+        #expect(shows.allSatisfy { !$0.syncKey.isEmpty })
+        #expect(Set(shows.map(\.syncKey)).count == 2, "Each show gets its own sync key")
+        #expect(shows.allSatisfy { $0.lastRefreshedAt != nil }, "No refetch is necessary")
+    }
 }

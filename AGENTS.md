@@ -38,15 +38,16 @@ The default simulator is iPhone 18 Pro with iOS 27.2. To use a different simulat
 ## Data rules
 
 - Do not change a stored property of `TrackedShow` without a new schema version. Obey the procedure "Change the stored data" in `docs/DEVELOPMENT.md`.
-- Do not change a frozen schema (`SchemaV1`, `SchemaV2`, `SchemaV3`).
+- Do not change a frozen schema (`SchemaV1`, `SchemaV2`, `SchemaV3`, `SchemaV4`).
+- The store syncs through CloudKit. In a new schema, only add properties. Give each one a default value or make it optional. Do not add unique constraints.
+- Use `ShowLibrary.trackedShow(id:)` to find a show. There can be duplicates for a short time while devices sync.
 - Do not change the fields of `Episode` or `AiringSlot`. All schema versions store them.
 - Add a migration test for each new schema version.
 
 ## Privacy rules
 
-- Keep all user data on the device.
+- Keep user data on the device and in the private iCloud database of the user. Do not use a public or shared CloudKit database.
 - Do not add analytics, telemetry, crash reports, accounts, or a server.
-- Do not turn on CloudKit or iCloud sync without approval from the owner.
 - Update `TvTracker/PrivacyInfo.xcprivacy` when you use an API that has a required reason.
 - Do not put API keys or other secrets in the repository.
 

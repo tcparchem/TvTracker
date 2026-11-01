@@ -10,7 +10,7 @@ For procedures, refer to [DEVELOPMENT.md](DEVELOPMENT.md).
 - The local Swift package `TrackerKit` contains all logic: data model, network client, storage, rules, and text formats.
 - `TrackerKit` has no SwiftUI code. Unit tests run on the Mac with `swift test`.
 - The app uses Swift 6 strict concurrency. The app target uses `MainActor` as its default actor isolation.
-- Data stays on the device. The only network server is the public TVmaze API.
+- SwiftData syncs the store through the private CloudKit database of the user. The only other network server is the public TVmaze API.
 
 ## Modules
 
@@ -46,6 +46,7 @@ flowchart TB
     Search --> Net
     Net --> TVmaze
     Store --> Disk
+    Disk <-->|"CloudKit sync"| ICloud[("Private iCloud database")]
     Notify --> UN
     BG --> Deps
 ```
@@ -54,13 +55,13 @@ All `TrackerKit` modules use the `Domain` types. The diagram does not show these
 
 | Folder | Responsibility | Main types |
 | --- | --- | --- |
-| `TvTracker/App` | Start the app, make the object graph, select tabs | `TvTrackerApp`, `AppDependencies`, `AppRouter`, `RootView` |
+| `TvTracker/App` | Start the app, make the object graph, select tabs, iCloud status | `TvTrackerApp`, `AppDependencies`, `AppRouter`, `RootView`, `ICloudSync` |
 | `TvTracker/Features` | One folder for each screen | `WatchingView`, `CalendarView`, `WatchlistView`, `WatchedView`, `SearchView`, `ShowDetailView`, `EpisodeGuideView`, `SettingsView` |
 | `TvTracker/Components` | Views that more than one screen uses | `ShowRow`, `PosterView`, `PlatformBadge`, `showStatusActions(for:)` |
 | `TvTracker/Features/Developer` | Developer menu and shake detection (`DEBUG` only) | `DeveloperMenuView`, `NetworkTrafficView`, `developerMenuOnShake()` |
 | `TrackerKit/Domain` | Value types and protocols | `ShowDetails`, `Episode`, `SeasonSummary`, `GuideEpisode`, `WatchStatus`, `ShowCatalog` |
 | `TrackerKit/Networking` | TVmaze HTTP client, wire types, and the map from wire types to domain types | `TVMazeClient`, `HTTPClient`, `TVMaze*` DTOs |
-| `TrackerKit/Persistence` | SwiftData schemas and migration | `SchemaV3.TrackedShow`, `TrackerMigrationPlan`, `TrackerStore` |
+| `TrackerKit/Persistence` | SwiftData schemas, migration, CloudKit configuration | `SchemaV5.TrackedShow`, `TrackerMigrationPlan`, `TrackerStore` |
 | `TrackerKit/Library` | All changes to tracked shows, refresh, news, watch history | `ShowLibrary`, `RefreshPolicy`, `SeasonChangeDetector`, `ShowEvent`, `WatchHistory`, `WatchProgress` |
 | `TrackerKit/Diagnostics` | In-memory log of HTTP requests for the developer menu | `NetworkLog`, `NetworkRecorder`, `NetworkLogEntry` |
 | `TrackerKit/Notifications` | Alert rules, alert text, system center | `EpisodeNotifications`, `NotificationPlanner`, `PreferencesStore`, `NotificationCenterClient` |
@@ -135,8 +136,9 @@ Rules:
 ```mermaid
 classDiagram
     class TrackedShow {
-        <<SwiftData model, SchemaV4>>
-        +Int showID unique
+        <<SwiftData model, SchemaV5>>
+        +Int showID
+        +String syncKey
         +String name
         +WatchStatus watchStatus
         +String? platformName
@@ -203,7 +205,8 @@ stateDiagram-v2
 
 ## Storage and migration
 
-`TrackerStore.makeContainer()` makes the `ModelContainer` with `cloudKitDatabase: .none`.
+`TrackerStore.makeContainer(syncsWithICloud: true)` makes the `ModelContainer` with `cloudKitDatabase: .private("iCloud.com.trevor.TvTracker")`.
+Tests and the `-ui-testing` mode use `cloudKitDatabase: .none`.
 `TrackerMigrationPlan` moves old stores to the current schema.
 
 ```mermaid
@@ -212,15 +215,41 @@ stateDiagram-v2
     V1: SchemaV1 (frozen)
     V2: SchemaV2 (frozen)<br/>+ episodes, notificationsEnabled
     V3: SchemaV3 (frozen)<br/>+ seasons, imdbID, recommendedBy
-    V4: SchemaV4 (current)<br/>+ watchedEpisodeIDs
+    V4: SchemaV4 (frozen)<br/>+ watchedEpisodeIDs
+    V5: SchemaV5 (current)<br/>CloudKit rules, + syncKey
     V1 --> V2: migrateV1toV2<br/>set lastRefreshedAt = nil
     V2 --> V3: migrateV2toV3<br/>set lastRefreshedAt = nil
     V3 --> V4: migrateV3toV4<br/>set lastRefreshedAt = nil<br/>mark watched shows for backfill
+    V4 --> V5: migrateV4toV5<br/>remove unique constraint<br/>give each show a syncKey
 ```
 
 - Each migration sets `lastRefreshedAt` to `nil`. The next refresh then loads the new fields.
 - `migrateV3toV4` sets `marksAiredEpisodesWatchedOnRefresh` for shows with the status `watched`. The next refresh marks all of their aired episodes as watched.
 - A frozen schema keeps only its stored properties. Do not change a frozen schema.
+
+### CloudKit sync
+
+```mermaid
+sequenceDiagram
+    participant A as Device A
+    participant CK as Private iCloud database
+    participant B as Device B
+    A->>CK: Export change (SwiftData does this)
+    CK-->>B: Push notification
+    B->>B: Import change
+    B->>B: NSPersistentStoreRemoteChange
+    B->>B: mergeDuplicates(), setNeedsReschedule()
+```
+
+CloudKit sets these rules on `SchemaV5` and all later schemas:
+
+- No unique constraints. Two devices can thus add the same show. `ShowLibrary.mergeDuplicates()` keeps one record for each `showID`.
+- Each stored property must be optional or have a default value. `CloudKitCompatibilityTests` makes sure of this.
+- After the schema goes to the CloudKit production environment, you can only add properties. You cannot remove or rename them.
+
+`mergeDuplicates()` keeps the record with the earliest `addedAt`, then the lowest `syncKey`. All devices thus keep the same record. The merge joins the watched episodes, keeps the most recent status, and keeps an alert opt-out.
+
+`ICloudSync` reads the account status with `CKContainer.accountStatus()`. Settings shows the status. Without an iCloud account, SwiftData keeps the data on the device.
 - All schema versions store `Episode` and `AiringSlot`. Do not change their fields.
 
 ## Episode progress
@@ -279,6 +308,9 @@ flowchart TD
 | Liquid Glass | <https://developer.apple.com/documentation/swiftui/applying-liquid-glass-to-custom-views> |
 | Glass button style | <https://developer.apple.com/documentation/swiftui/primitivebuttonstyle/glass> |
 | SwiftData | <https://developer.apple.com/documentation/swiftdata> |
+| SwiftData with CloudKit | <https://developer.apple.com/documentation/swiftdata/syncing-model-data-across-a-persons-devices> |
+| CloudKit | <https://developer.apple.com/documentation/cloudkit> |
+| CloudKit Console | <https://icloud.developer.apple.com> |
 | `VersionedSchema` | <https://developer.apple.com/documentation/swiftdata/versionedschema> |
 | `SchemaMigrationPlan` | <https://developer.apple.com/documentation/swiftdata/schemamigrationplan> |
 | `@Query` | <https://developer.apple.com/documentation/swiftdata/query> |

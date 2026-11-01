@@ -39,10 +39,60 @@ public final class ShowLibrary {
 
     // MARK: - Queries
 
+    /// The show with this TVmaze identifier. While devices sync there can briefly be duplicates; this
+    /// returns the one `mergeDuplicates()` keeps.
     public func trackedShow(id: Int) -> TrackedShow? {
-        var descriptor = FetchDescriptor<TrackedShow>(predicate: #Predicate { $0.showID == id })
-        descriptor.fetchLimit = 1
-        return (try? modelContext.fetch(descriptor))?.first
+        let descriptor = FetchDescriptor<TrackedShow>(predicate: #Predicate { $0.showID == id })
+        return (try? modelContext.fetch(descriptor))?.min(by: Self.isKeptBefore)
+    }
+
+    // MARK: - Sync
+
+    /// Merges shows that two devices both added before they synced, keeping one record per show.
+    ///
+    /// Every device picks the same record to keep (earliest added, then by sync key), so devices
+    /// converge instead of deleting each other's copies.
+    ///
+    /// - Returns: How many duplicate records were removed.
+    @discardableResult
+    public func mergeDuplicates() -> Int {
+        let shows = (try? modelContext.fetch(FetchDescriptor<TrackedShow>())) ?? []
+        var removed = 0
+        for copies in Dictionary(grouping: shows, by: \.showID).values where copies.count > 1 {
+            let ordered = copies.sorted(by: Self.isKeptBefore)
+            let kept = ordered[0]
+            for duplicate in ordered.dropFirst() {
+                merge(duplicate, into: kept)
+                modelContext.delete(duplicate)
+                removed += 1
+            }
+        }
+        if removed > 0 { save() }
+        return removed
+    }
+
+    private func merge(_ duplicate: TrackedShow, into kept: TrackedShow) {
+        kept.watchedEpisodeIDs = Set(kept.watchedEpisodeIDs).union(duplicate.watchedEpisodeIDs).sorted()
+        // The most recent decision about the show's list wins.
+        if duplicate.statusChangedAt > kept.statusChangedAt {
+            kept.setWatchStatus(duplicate.watchStatus, at: duplicate.statusChangedAt)
+        }
+        kept.customPlatformName = kept.customPlatformName ?? duplicate.customPlatformName
+        kept.recommendedBy = kept.recommendedBy ?? duplicate.recommendedBy
+        // Turning alerts off is a deliberate choice, so it wins.
+        kept.notificationsEnabled = kept.notificationsEnabled && duplicate.notificationsEnabled
+        kept.marksAiredEpisodesWatchedOnRefresh =
+            kept.marksAiredEpisodesWatchedOnRefresh || duplicate.marksAiredEpisodesWatchedOnRefresh
+        if (duplicate.lastRefreshedAt ?? .distantPast) > (kept.lastRefreshedAt ?? .distantPast),
+            kept.episodes.isEmpty
+        {
+            kept.episodes = duplicate.episodes
+            kept.seasons = duplicate.seasons
+        }
+    }
+
+    static func isKeptBefore(_ lhs: TrackedShow, _ rhs: TrackedShow) -> Bool {
+        (lhs.addedAt, lhs.syncKey) < (rhs.addedAt, rhs.syncKey)
     }
 
     // MARK: - Changes
@@ -230,6 +280,7 @@ public final class ShowLibrary {
             }
         }
         save()
+        mergeDuplicates()
         lastRefreshError = firstError
         if !events.isEmpty { onShowEvents?(events) }
     }

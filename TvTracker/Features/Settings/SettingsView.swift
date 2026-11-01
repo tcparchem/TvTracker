@@ -48,6 +48,8 @@ struct SettingsView: View {
                     PermissionSection()
                 }
 
+                ICloudSection()
+
                 #if DEBUG
                     Section("Developer") {
                         NavigationLink("Developer Menu") {
@@ -66,7 +68,7 @@ struct SettingsView: View {
                 } header: {
                     Text("About")
                 } footer: {
-                    Text("Your shows are stored only on this device. TV Tracker has no account and collects no data.")
+                    Text("TV Tracker has no account and collects no data.")
                 }
             }
             .navigationTitle("Settings")
@@ -124,6 +126,46 @@ struct SettingsView: View {
         let version = info?["CFBundleShortVersionString"] as? String ?? "1.0"
         let build = info?["CFBundleVersion"] as? String ?? "1"
         return "\(version) (\(build))"
+    }
+}
+
+/// Whether the library syncs with iCloud, and what to do when it can't.
+private struct ICloudSection: View {
+    @Environment(ICloudSync.self) private var iCloudSync
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Section {
+            switch iCloudSync.status {
+            case .off:
+                Label("Sync is off in this build", systemImage: "icloud.slash")
+            case .checking:
+                Label {
+                    Text("Checking iCloud…")
+                } icon: {
+                    ProgressView()
+                }
+            case .syncing:
+                Label("Syncing with iCloud", systemImage: "checkmark.icloud")
+                    .foregroundStyle(.tint)
+            case .noAccount:
+                Label("Sign in to iCloud to sync your shows", systemImage: "icloud.slash")
+                Button("Open Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                }
+            case .restricted:
+                Label("iCloud is restricted on this device", systemImage: "exclamationmark.icloud")
+            case .unavailable:
+                Label("iCloud is unavailable right now", systemImage: "exclamationmark.icloud")
+            }
+        } header: {
+            Text("iCloud")
+        } footer: {
+            Text(
+                "Your shows, watched episodes, and watchlist sync to your private iCloud account, so they stay after you delete the app. Alert settings stay on each device."
+            )
+        }
+        .accessibilityIdentifier("iCloudStatus")
     }
 }
 

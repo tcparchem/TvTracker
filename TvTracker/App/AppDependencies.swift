@@ -4,8 +4,8 @@ import SwiftUI
 import TrackerKit
 import UserNotifications
 
-/// The app's object graph. Everything lives on this device; the only network traffic is reading
-/// public show data from TVmaze.
+/// The app's object graph. The library syncs through the user's private iCloud database; the only
+/// other network traffic is reading public show data from TVmaze.
 final class AppDependencies {
     let modelContainer: ModelContainer
     let catalog: any ShowCatalog
@@ -14,6 +14,7 @@ final class AppDependencies {
     let preferences: PreferencesStore
     let notifications: EpisodeNotifications
     let router = AppRouter()
+    let iCloudSync: ICloudSync
     #if DEBUG
         /// Every TVmaze request, for the developer menu.
         let networkLog: NetworkLog
@@ -25,8 +26,10 @@ final class AppDependencies {
         catalog: any ShowCatalog,
         notificationCenter: any NotificationCenterClient,
         defaults: UserDefaults,
-        networkLog: NetworkLog? = nil
+        networkLog: NetworkLog? = nil,
+        syncsWithICloud: Bool = false
     ) {
+        iCloudSync = ICloudSync(isEnabled: syncsWithICloud)
         #if DEBUG
             self.networkLog = networkLog ?? NetworkLog()
         #endif
@@ -67,11 +70,12 @@ final class AppDependencies {
             httpClient = URLSession.shared
         #endif
         let dependencies = AppDependencies(
-            modelContainer: try TrackerStore.makeContainer(),
+            modelContainer: try TrackerStore.makeContainer(syncsWithICloud: true),
             catalog: TVMazeClient(httpClient: httpClient),
             notificationCenter: SystemNotificationCenter(),
             defaults: .standard,
-            networkLog: networkLog
+            networkLog: networkLog,
+            syncsWithICloud: true
         )
         dependencies.handleNotificationTaps()
         return dependencies
@@ -162,6 +166,7 @@ extension View {
             .environment(dependencies.preferences)
             .environment(dependencies.notifications)
             .environment(dependencies.router)
+            .environment(dependencies.iCloudSync)
             .environment(\.showCatalog, dependencies.catalog)
             .modelContainer(dependencies.modelContainer)
             .debugEnvironment(dependencies)
