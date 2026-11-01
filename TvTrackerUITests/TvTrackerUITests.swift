@@ -146,6 +146,10 @@ final class TvTrackerUITests: XCTestCase {
         XCTAssertEqual(alertsToggle.value as? String, "0")
         XCTAssertFalse(app.staticTexts["Alert Me"].exists, "Timing options hide when alerts are off")
 
+        let seasonAlerts = app.switches["seasonAlertsToggle"]
+        XCTAssertTrue(seasonAlerts.exists)
+        XCTAssertEqual(seasonAlerts.value as? String, "1", "New season alerts are on by default")
+
         app.buttons["closeSettingsButton"].tap()
         XCTAssertTrue(app.navigationBars["Watching"].waitForExistence(timeout: 5))
     }
@@ -162,6 +166,72 @@ final class TvTrackerUITests: XCTestCase {
         toggle.switches.firstMatch.tap()
 
         XCTAssertEqual(toggle.value as? String, "0")
+    }
+
+    @MainActor
+    func testFriendRecommendationGoesOnTheWatchlist() throws {
+        let app = launch(seeded: false)
+
+        selectTab(app, "Search")
+        let searchField = app.searchFields.firstMatch
+        XCTAssertTrue(searchField.waitForExistence(timeout: 5))
+        searchField.tap()
+        searchField.typeText("Copper")
+        let addButton = app.buttons["add-1008"]
+        XCTAssertTrue(addButton.waitForExistence(timeout: 5))
+        addButton.press(forDuration: 1)
+        app.buttons["Add to Watchlist…"].tap()
+
+        let nameField = app.alerts.textFields.firstMatch
+        XCTAssertTrue(nameField.waitForExistence(timeout: 5))
+        nameField.typeText("Sam")
+        app.alerts.buttons["Add to Watchlist"].tap()
+        XCTAssertTrue(app.buttons["add-1008"].waitForNonExistence(timeout: 5))
+
+        // The alert takes focus from the search field; dismiss the keyboard if it's still up.
+        if app.keyboards.firstMatch.exists { app.buttons["Close"].firstMatch.tap() }
+        selectTab(app, "Watchlist")
+        let copperCoast = row(app, "Copper Coast")
+        XCTAssertTrue(copperCoast.waitForExistence(timeout: 5))
+        XCTAssertTrue(copperCoast.label.contains("From Sam"), copperCoast.label)
+
+        copperCoast.swipeRight()
+        app.collectionViews.buttons["Start Watching"].tap()
+        XCTAssertTrue(copperCoast.waitForNonExistence(timeout: 5))
+        selectTab(app, "Watching")
+        XCTAssertTrue(row(app, "Copper Coast").waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testEpisodeGuideCoversEverySeasonOfAFinishedShow() throws {
+        let app = launch(seeded: true)
+
+        selectTab(app, "Watchlist")
+        row(app, "Copper Coast").tap()
+        let guideLink = app.buttons["episodeGuideLink"]
+        scroll(app, toReveal: guideLink)
+        XCTAssertTrue(guideLink.label.contains("3 Seasons"), guideLink.label)
+        guideLink.tap()
+
+        XCTAssertTrue(app.buttons["season-3"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["season-3"].isSelected, "Starts on the latest season")
+        XCTAssertTrue(seasonHeader(app, 3).waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Chapter 1"].waitForExistence(timeout: 5))
+
+        app.buttons["season-1"].tap()
+        XCTAssertTrue(app.buttons["season-1"].isSelected)
+        XCTAssertTrue(seasonHeader(app, 1).waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Chapter 1"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testShowLinksToIMDb() throws {
+        let app = launch(seeded: true)
+
+        row(app, "Harbor City").tap()
+        let imdbLink = app.descendants(matching: .any)["imdbLink"]
+        scroll(app, toReveal: imdbLink)
+        XCTAssertTrue(imdbLink.label.contains("IMDb"), imdbLink.label)
     }
 
     // MARK: - Helpers
@@ -191,6 +261,12 @@ final class TvTrackerUITests: XCTestCase {
             app.collectionViews.firstMatch.swipeUp()
         }
         XCTAssertTrue(element.isHittable, "Couldn't scroll to \(element)", file: file, line: line)
+    }
+
+    /// The episode guide's header for a season, such as "Season 3 · 2026 · 8 episodes".
+    @MainActor
+    private func seasonHeader(_ app: XCUIApplication, _ number: Int) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Season \(number) ·")).firstMatch
     }
 
     /// A list row, whose accessibility label starts with the show's name.

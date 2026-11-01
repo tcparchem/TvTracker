@@ -39,4 +39,38 @@ struct MigrationTests {
         #expect(show.notificationsEnabled)
         #expect(show.lastRefreshedAt == nil, "Migrated shows refetch to load their episodes")
     }
+
+    @Test func versionTwoStoreMigratesAndKeepsAlertSettings() throws {
+        let directory = URL.temporaryDirectory.appending(path: "MigrationTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "TvTracker.store")
+        let episode = Episode.sample(id: 9, airstamp: .iso("2026-11-06T02:00:00Z"))
+
+        do {
+            let schema = Schema(versionedSchema: SchemaV2.self)
+            let container = try ModelContainer(
+                for: schema,
+                configurations: ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+            )
+            let show = SchemaV2.TrackedShow(showID: 8, name: "Kept", watchStatusRawValue: "watching", addedAt: .now)
+            show.notificationsEnabled = false
+            show.episodes = [episode]
+            show.lastRefreshedAt = .now
+            container.mainContext.insert(show)
+            try container.mainContext.save()
+        }
+
+        let container = try TrackerStore.makeContainer(url: url)
+        let show = try #require(try container.mainContext.fetch(FetchDescriptor<TrackedShow>()).first)
+
+        #expect(show.name == "Kept")
+        #expect(show.watchStatus == .watching)
+        #expect(!show.notificationsEnabled)
+        #expect(show.episodes == [episode])
+        #expect(show.seasons.isEmpty)
+        #expect(show.imdbID == nil)
+        #expect(show.recommendedBy == nil)
+        #expect(show.lastRefreshedAt == nil, "Migrated shows refetch to load their seasons")
+    }
 }

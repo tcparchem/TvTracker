@@ -38,6 +38,8 @@ public enum RunStatus: String, Codable, Sendable, CaseIterable {
 }
 
 /// The weekly slot a show airs in, expressed in the broadcaster's time zone.
+///
+/// Stored in SwiftData by every schema version. Never change its fields: add a new type instead.
 public struct AiringSlot: Codable, Hashable, Sendable {
     /// Weekdays using `Calendar` numbering (1 = Sunday ... 7 = Saturday).
     public var weekdays: [Int]
@@ -72,6 +74,10 @@ public struct ShowDetails: Hashable, Sendable, Identifiable {
     public var previousEpisode: Episode?
     /// Episodes of the current and upcoming seasons, in release order. Empty for search results.
     public var episodes: [Episode]
+    /// Every season, in order. Empty for search results.
+    public var seasons: [SeasonSummary]
+    /// The show's IMDb identifier, such as `tt4574334`.
+    public var imdbID: String?
 
     public init(
         id: Int,
@@ -87,7 +93,9 @@ public struct ShowDetails: Hashable, Sendable, Identifiable {
         airingSlot: AiringSlot?,
         nextEpisode: Episode?,
         previousEpisode: Episode?,
-        episodes: [Episode] = []
+        episodes: [Episode] = [],
+        seasons: [SeasonSummary] = [],
+        imdbID: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -103,5 +111,10 @@ public struct ShowDetails: Hashable, Sendable, Identifiable {
         self.nextEpisode = nextEpisode
         self.previousEpisode = previousEpisode
         self.episodes = episodes
+        self.seasons = seasons
+        self.imdbID = imdbID
     }
+
+    /// The show's IMDb page, when its identifier looks valid.
+    public var imdbURL: URL? { IMDb.url(forTitle: imdbID) }
 }

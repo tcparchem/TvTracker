@@ -8,6 +8,7 @@ import UserNotifications
 /// public show data from TVmaze.
 final class AppDependencies {
     let modelContainer: ModelContainer
+    let catalog: any ShowCatalog
     let library: ShowLibrary
     let search: ShowSearch
     let preferences: PreferencesStore
@@ -22,6 +23,7 @@ final class AppDependencies {
         defaults: UserDefaults
     ) {
         self.modelContainer = modelContainer
+        self.catalog = catalog
         library = ShowLibrary(modelContext: modelContainer.mainContext, catalog: catalog)
         search = ShowSearch(catalog: catalog)
         preferences = PreferencesStore(defaults: defaults)
@@ -33,6 +35,9 @@ final class AppDependencies {
         // Any change to the shows or the alert settings can change which alerts are due.
         library.onChange = { [notifications] in notifications.setNeedsReschedule() }
         preferences.onChange = { [notifications] in notifications.setNeedsReschedule() }
+        library.onShowEvents = { [notifications] events in
+            Task { await notifications.deliver(events) }
+        }
     }
 
     static func makeForLaunch(arguments: [String] = ProcessInfo.processInfo.arguments) throws -> AppDependencies {
@@ -123,10 +128,10 @@ nonisolated final class NotificationDelegate: NSObject, UNUserNotificationCenter
             )
             if seeded {
                 let context = dependencies.modelContainer.mainContext
-                for (index, details) in catalog.allShows.enumerated() {
-                    // The last sample show starts out finished so both lists have content.
-                    let status: WatchStatus = index == catalog.allShows.count - 1 ? .watched : .watching
-                    let show = TrackedShow(details: details, status: status, addedAt: .now)
+                for details in catalog.allShows {
+                    let seed = SampleCatalog.seededStatus(forShowID: details.id)
+                    let show = TrackedShow(details: details, status: seed.status, addedAt: .now)
+                    show.recommendedBy = seed.recommendedBy
                     show.lastRefreshedAt = .now
                     context.insert(show)
                 }
@@ -144,6 +149,12 @@ extension View {
             .environment(dependencies.preferences)
             .environment(dependencies.notifications)
             .environment(dependencies.router)
+            .environment(\.showCatalog, dependencies.catalog)
             .modelContainer(dependencies.modelContainer)
     }
+}
+
+extension EnvironmentValues {
+    /// Where on-demand show data, such as the episode guide, comes from.
+    @Entry var showCatalog: any ShowCatalog = TVMazeClient()
 }

@@ -22,6 +22,19 @@ struct PreferencesStoreTests {
         #expect(preferences.reminderMinute == 0)
     }
 
+    @Test func preferencesSavedByOlderVersionsKeepTheirValues() throws {
+        let saved = #"{"isEnabled":false,"timing":"atRelease","reminderHour":7,"reminderMinute":30}"#
+        defaults.set(Data(saved.utf8), forKey: "notificationPreferences")
+
+        let preferences = PreferencesStore(defaults: defaults).notifications
+
+        #expect(!preferences.isEnabled)
+        #expect(preferences.timing == .atRelease)
+        #expect(preferences.reminderHour == 7)
+        #expect(preferences.reminderMinute == 30)
+        #expect(preferences.seasonAlertsEnabled, "New settings start at their default")
+    }
+
     @Test func persistsChangesAndReportsThem() {
         let store = PreferencesStore(defaults: defaults)
         var changes = 0
@@ -139,5 +152,50 @@ struct EpisodeNotificationsTests {
         }
 
         #expect(center.pending.count == 1)
+    }
+
+    @Test func finishedShowsGetPremiereAlertsAndWatchlistShowsGetNone() async {
+        let premiere = Episode.sample(id: 501, season: 2, number: 1, airstamp: now.addingTimeInterval(3 * 86_400))
+        let finale = Episode.sample(id: 502, season: 1, number: 8, airstamp: now.addingTimeInterval(2 * 86_400))
+        let watched = TrackedShow(
+            details: .sample(id: 5, episodes: [finale, premiere]), status: .watched, addedAt: now)
+        let wanted = TrackedShow(details: .sample(id: 6, episodes: [premiere]), status: .wantToWatch, addedAt: now)
+        container.mainContext.insert(watched)
+        container.mainContext.insert(wanted)
+
+        await makeNotifications().reschedule()
+
+        #expect(center.pending.map(\.id) == ["episode-501"])
+    }
+
+    @Test func newsIsDeliveredForWatchingAndWatchedShows() async {
+        insertShow(id: 1, status: .watched, daysAhead: [])
+        insertShow(id: 2, status: .wantToWatch, daysAhead: [])
+        insertShow(id: 3, status: .watching, daysAhead: []).notificationsEnabled = false
+        insertShow(id: 4, status: .watching, daysAhead: [])
+        let events = (1...4).map { ShowEvent(showID: $0, showName: "Show \($0)", kind: .renewed) }
+
+        await makeNotifications().deliver(events)
+
+        #expect(center.pending.map(\.id).sorted() == ["season-1-renewed", "season-4-renewed"])
+    }
+
+    @Test func newsRespectsTheSeasonAlertsSetting() async {
+        insertShow(id: 1, status: .watched, daysAhead: [])
+        preferences.notifications.seasonAlertsEnabled = false
+
+        await makeNotifications().deliver([ShowEvent(showID: 1, showName: "Show", kind: .renewed)])
+
+        #expect(center.pending.isEmpty)
+    }
+
+    @Test func reschedulingKeepsDeliveredNews() async {
+        insertShow(id: 1, status: .watched, daysAhead: [])
+        let notifications = makeNotifications()
+        await notifications.deliver([ShowEvent(showID: 1, showName: "Show", kind: .renewed)])
+
+        await notifications.reschedule()
+
+        #expect(center.pending.map(\.id) == ["season-1-renewed"])
     }
 }

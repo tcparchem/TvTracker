@@ -13,6 +13,8 @@ public final class ShowLibrary {
     public private(set) var lastRefreshError: CatalogError?
     /// Called after every saved change, such as to reschedule notifications.
     @ObservationIgnored public var onChange: (() -> Void)?
+    /// Called with renewals and new seasons found while refreshing.
+    @ObservationIgnored public var onShowEvents: (([ShowEvent]) -> Void)?
 
     @ObservationIgnored private let modelContext: ModelContext
     @ObservationIgnored private let catalog: any ShowCatalog
@@ -50,13 +52,22 @@ public final class ShowLibrary {
     /// The show is saved immediately from `details`, then refreshed from the catalog so it gets
     /// episode information, which search results don't include. A failed refresh is retried the
     /// next time stale shows are refreshed.
+    ///
+    /// - Parameter recommendedBy: Who suggested the show, such as a friend's name.
     @discardableResult
-    public func track(_ details: ShowDetails, as status: WatchStatus) async -> TrackedShow {
+    public func track(
+        _ details: ShowDetails,
+        as status: WatchStatus,
+        recommendedBy: String? = nil
+    ) async -> TrackedShow {
         if let existing = trackedShow(id: details.id) {
-            setStatus(status, for: existing)
+            existing.setWatchStatus(status, at: now())
+            if let recommendedBy = Self.trimmed(recommendedBy) { existing.recommendedBy = recommendedBy }
+            save()
             return existing
         }
         let show = TrackedShow(details: details, status: status, addedAt: now())
+        show.recommendedBy = Self.trimmed(recommendedBy)
         modelContext.insert(show)
         save()
         do {
@@ -73,8 +84,12 @@ public final class ShowLibrary {
     }
 
     public func setCustomPlatformName(_ name: String?, for show: TrackedShow) {
-        let trimmed = name?.trimmingCharacters(in: .whitespacesAndNewlines)
-        show.customPlatformName = trimmed?.isEmpty == false ? trimmed : nil
+        show.customPlatformName = Self.trimmed(name)
+        save()
+    }
+
+    public func setRecommendedBy(_ name: String?, for show: TrackedShow) {
+        show.recommendedBy = Self.trimmed(name)
         save()
     }
 
@@ -94,9 +109,9 @@ public final class ShowLibrary {
     public func refresh(_ show: TrackedShow) async throws(CatalogError) {
         let details = try await catalog.show(id: show.showID)
         guard !show.isDeleted else { return }
-        show.apply(details)
-        show.lastRefreshedAt = now()
+        let events = update(show, with: details)
         save()
+        if !events.isEmpty { onShowEvents?(events) }
     }
 
     /// Refreshes every show whose data is stale, or every show when `force` is `true`.
@@ -127,6 +142,7 @@ public final class ShowLibrary {
         }
 
         var firstError: CatalogError?
+        var events: [ShowEvent] = []
         await withTaskGroup(of: (Int, Result<ShowDetails, CatalogError>).self) { group in
             let catalog = self.catalog
             var pending = ids.makeIterator()
@@ -146,8 +162,7 @@ public final class ShowLibrary {
                 switch result {
                 case .success(let details):
                     if let show = trackedShow(id: id) {
-                        show.apply(details)
-                        show.lastRefreshedAt = now()
+                        events += update(show, with: details)
                     }
                 case .failure(let error):
                     logger.notice("Couldn't refresh show \(id): \(String(describing: error))")
@@ -158,6 +173,26 @@ public final class ShowLibrary {
         }
         save()
         lastRefreshError = firstError
+        if !events.isEmpty { onShowEvents?(events) }
+    }
+
+    /// Applies fresh catalog data and reports any renewal or new season since the last refresh.
+    private func update(_ show: TrackedShow, with details: ShowDetails) -> [ShowEvent] {
+        let before = SeasonSnapshot(runStatus: show.runStatus, seasons: show.seasons)
+        // Never-refreshed shows have nothing to compare against, so they can't have news.
+        let hasBaseline = show.lastRefreshedAt != nil
+        show.apply(details)
+        show.lastRefreshedAt = now()
+        guard hasBaseline else { return [] }
+        let today = now().formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day())
+        return SeasonChangeDetector.events(from: before, to: details, today: today).map { kind in
+            ShowEvent(showID: show.showID, showName: show.name, kind: kind)
+        }
+    }
+
+    private static func trimmed(_ text: String?) -> String? {
+        let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed?.isEmpty == false ? trimmed : nil
     }
 
     private func save() {

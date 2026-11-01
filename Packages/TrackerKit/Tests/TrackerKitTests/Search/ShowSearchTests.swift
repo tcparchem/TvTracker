@@ -71,4 +71,5 @@ struct ShowSearchTests {
 private struct FailingCatalog: ShowCatalog {
     func searchShows(matching query: String) async throws(CatalogError) -> [ShowDetails] { throw .offline }
     func show(id: Int) async throws(CatalogError) -> ShowDetails { throw .offline }
+    func episodes(inSeason seasonID: Int) async throws(CatalogError) -> [GuideEpisode] { throw .offline }
 }

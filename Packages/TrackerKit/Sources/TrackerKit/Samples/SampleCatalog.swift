@@ -23,7 +23,18 @@
                 show(1005, "Paper Moons", "Prime Video", .streaming, daysFromNow: 12, hour: nil, season: 4, number: 1),
                 show(1006, "Glass Orchard", "BBC One", .network, daysFromNow: nil, hour: nil, season: 2, number: 8),
                 show(1007, "Lantern Street", "Disney+", .streaming, daysFromNow: 2, hour: 18, season: 1, number: 5),
+                finishedShow(1008, "Copper Coast", "Netflix", seasons: 3),
             ]
+        }
+
+        /// How the sample library starts out: one finished show, one recommended by a friend and the
+        /// rest being watched.
+        public static func seededStatus(forShowID id: Int) -> (status: WatchStatus, recommendedBy: String?) {
+            switch id {
+            case 1007: (.watched, nil)
+            case 1008: (.wantToWatch, "Sam")
+            default: (.watching, nil)
+            }
         }
 
         public func searchShows(matching query: String) async throws(CatalogError) -> [ShowDetails] {
@@ -37,6 +48,7 @@
                     result.nextEpisode = nil
                     result.previousEpisode = nil
                     result.episodes = []
+                    result.seasons = []
                     return result
                 }
         }
@@ -44,6 +56,100 @@
         public func show(id: Int) async throws(CatalogError) -> ShowDetails {
             guard let show = allShows.first(where: { $0.id == id }) else { throw .notFound }
             return show
+        }
+
+        /// Season identifiers encode the show and season number: show 1008's season 2 is 10082.
+        public func episodes(inSeason seasonID: Int) async throws(CatalogError) -> [GuideEpisode] {
+            let showID = seasonID / 10
+            let number = seasonID % 10
+            guard let show = allShows.first(where: { $0.id == showID }),
+                let season = show.seasons.first(where: { $0.id == seasonID })
+            else { throw .notFound }
+            let current = show.episodes.filter { $0.season == number }
+            if !current.isEmpty {
+                return current.map { guideEpisode($0, show: show.name) }
+            }
+            return generatedSeason(number, showID: show.id, showName: show.name, premiere: season.premiereDate)
+        }
+
+        private func guideEpisode(_ episode: Episode, show: String) -> GuideEpisode {
+            GuideEpisode(
+                id: episode.id,
+                name: episode.name,
+                season: episode.season,
+                number: episode.number,
+                airstamp: episode.airstamp,
+                airdate: episode.airdate,
+                hasAirtime: episode.hasAirtime,
+                runtimeMinutes: episode.runtimeMinutes,
+                summary: "A sample episode of \(show).",
+                imageURL: nil
+            )
+        }
+
+        /// Eight weekly episodes from the season's premiere.
+        private func generatedSeason(_ number: Int, showID: Int, showName: String, premiere: String?) -> [GuideEpisode]
+        {
+            let start =
+                premiere.flatMap(Episode.dateComponents(fromAirdate:)).flatMap(calendar.date(from:)) ?? referenceDate
+            return (1...8).compactMap { episode in
+                guard let day = calendar.date(byAdding: .day, value: (episode - 1) * 7, to: start) else { return nil }
+                let airstamp = calendar.date(bySettingHour: 21, minute: 0, second: 0, of: day) ?? day
+                return guideEpisode(
+                    Episode(
+                        id: showID * 1000 + number * 100 + episode,
+                        name: "Chapter \(episode)",
+                        season: number,
+                        number: episode,
+                        airstamp: airstamp,
+                        airdate: Self.airdate(for: day, calendar: calendar),
+                        hasAirtime: true,
+                        runtimeMinutes: 50
+                    ),
+                    show: showName
+                )
+            }
+        }
+
+        /// Earlier seasons premiered a year apart, with eight episodes each.
+        private func seasons(of id: Int, count: Int, currentPremiere: Date?, currentEpisodes: Int?) -> [SeasonSummary] {
+            (1...count).map { number in
+                let isCurrent = number == count && currentPremiere != nil
+                let premiere =
+                    isCurrent
+                    ? currentPremiere
+                    : calendar.date(byAdding: DateComponents(year: number - count, month: -2), to: referenceDate)
+                return SeasonSummary(
+                    id: id * 10 + number,
+                    number: number,
+                    episodeCount: isCurrent ? currentEpisodes : 8,
+                    premiereDate: premiere.map { Self.airdate(for: $0, calendar: calendar) }
+                )
+            }
+        }
+
+        private func finishedShow(_ id: Int, _ name: String, _ platform: String, seasons count: Int) -> ShowDetails {
+            let seasons = seasons(of: id, count: count, currentPremiere: nil, currentEpisodes: nil)
+            let finale = generatedSeason(count, showID: id, showName: name, premiere: seasons.last?.premiereDate)
+                .last?.scheduled
+            return ShowDetails(
+                id: id,
+                name: name,
+                platform: Platform(name: platform, kind: .streaming),
+                runStatus: .ended,
+                premieredYear: calendar.component(.year, from: referenceDate) - count,
+                genres: ["Drama", "Thriller"],
+                summary: "\(name) is a finished sample show with \(count) seasons.",
+                posterURL: nil,
+                thumbnailURL: nil,
+                webURL: URL(string: "https://www.tvmaze.com"),
+                airingSlot: nil,
+                nextEpisode: nil,
+                previousEpisode: finale,
+                episodes: [],
+                seasons: seasons,
+                imdbID: "tt\(9_900_000 + id)"
+            )
         }
 
         private func show(
@@ -100,7 +206,14 @@
                 ),
                 nextEpisode: nextEpisode,
                 previousEpisode: previousEpisode,
-                episodes: episodes
+                episodes: episodes,
+                seasons: seasons(
+                    of: id,
+                    count: season,
+                    currentPremiere: episodes.first?.airstamp,
+                    currentEpisodes: episodes.last?.number
+                ),
+                imdbID: "tt\(9_900_000 + id)"
             )
         }
 

@@ -70,6 +70,8 @@ final class SleepRecorder: Sendable {
 final class StubCatalog: ShowCatalog {
     private struct State {
         var shows: [Int: Result<ShowDetails, CatalogError>] = [:]
+        var seasonEpisodes: [Int: Result<[GuideEpisode], CatalogError>] = [:]
+        var requestedSeasonIDs: [Int] = []
         var requestedIDs: [Int] = []
         var inFlight = 0
         var maxInFlight = 0
@@ -90,13 +92,26 @@ final class StubCatalog: ShowCatalog {
         state.withLock { $0.shows[id] = .failure(error) }
     }
 
+    func setSeasonEpisodes(_ result: Result<[GuideEpisode], CatalogError>, for seasonID: Int) {
+        state.withLock { $0.seasonEpisodes[seasonID] = result }
+    }
+
     var requestedIDs: [Int] { state.withLock { $0.requestedIDs } }
+    var requestedSeasonIDs: [Int] { state.withLock { $0.requestedSeasonIDs } }
     var maxInFlight: Int { state.withLock { $0.maxInFlight } }
 
     func searchShows(matching query: String) async throws(CatalogError) -> [ShowDetails] {
         state.withLock { state in
             state.shows.values.compactMap { try? $0.get() }.filter { $0.name.localizedStandardContains(query) }
         }
+    }
+
+    func episodes(inSeason seasonID: Int) async throws(CatalogError) -> [GuideEpisode] {
+        let result = state.withLock { state in
+            state.requestedSeasonIDs.append(seasonID)
+            return state.seasonEpisodes[seasonID] ?? .failure(.notFound)
+        }
+        return try result.get()
     }
 
     func show(id: Int) async throws(CatalogError) -> ShowDetails {
@@ -121,13 +136,16 @@ extension ShowDetails {
         platform: Platform? = Platform(name: "Netflix", kind: .streaming),
         nextEpisode: Episode? = nil,
         previousEpisode: Episode? = nil,
-        episodes: [Episode] = []
+        episodes: [Episode] = [],
+        runStatus: RunStatus = .running,
+        seasons: [SeasonSummary] = [],
+        imdbID: String? = nil
     ) -> ShowDetails {
         ShowDetails(
             id: id,
             name: name,
             platform: platform,
-            runStatus: .running,
+            runStatus: runStatus,
             premieredYear: 2024,
             genres: ["Drama"],
             summary: "A summary.",
@@ -137,7 +155,9 @@ extension ShowDetails {
             airingSlot: AiringSlot(weekdays: [5], time: "21:00", timeZoneIdentifier: "America/New_York"),
             nextEpisode: nextEpisode,
             previousEpisode: previousEpisode,
-            episodes: episodes
+            episodes: episodes,
+            seasons: seasons,
+            imdbID: imdbID
         )
     }
 }
@@ -177,5 +197,22 @@ extension Date {
     /// Parses an ISO 8601 timestamp, for readable test data.
     static func iso(_ value: String) -> Date {
         try! Date(value, strategy: .iso8601)
+    }
+}
+
+extension GuideEpisode {
+    static func sample(id: Int, season: Int = 1, number: Int?, airdate: String = "2026-01-01") -> GuideEpisode {
+        GuideEpisode(
+            id: id,
+            name: "Episode \(id)",
+            season: season,
+            number: number,
+            airstamp: nil,
+            airdate: airdate,
+            hasAirtime: false,
+            runtimeMinutes: nil,
+            summary: nil,
+            imageURL: nil
+        )
     }
 }

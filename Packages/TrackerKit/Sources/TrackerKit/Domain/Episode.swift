@@ -1,6 +1,8 @@
 import Foundation
 
 /// A single episode of a show, as needed for scheduling.
+///
+/// Stored in SwiftData by every schema version. Never change its fields: add a new type instead.
 public struct Episode: Codable, Hashable, Sendable, Identifiable {
     public var id: Int
     public var name: String

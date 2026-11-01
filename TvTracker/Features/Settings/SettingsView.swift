@@ -26,12 +26,26 @@ struct SettingsView: View {
                             selection: reminderTime,
                             displayedComponents: .hourAndMinute
                         )
-                        PermissionRow()
                     }
                 } header: {
-                    Text("Notifications")
+                    Text("New Episodes")
                 } footer: {
                     Text(notificationsFooter)
+                }
+
+                Section {
+                    Toggle("New Seasons & Renewals", isOn: $preferences.notifications.seasonAlertsEnabled)
+                        .accessibilityIdentifier("seasonAlertsToggle")
+                } header: {
+                    Text("New Seasons")
+                } footer: {
+                    Text(
+                        "For shows you're watching or have watched: an alert when one is renewed, gets a new season or a premiere date, and on premiere day."
+                    )
+                }
+
+                if preferences.notifications.isEnabled || preferences.notifications.seasonAlertsEnabled {
+                    PermissionSection()
                 }
 
                 Section {
@@ -104,7 +118,7 @@ struct SettingsView: View {
 }
 
 /// Explains what to do when the system permission is missing.
-private struct PermissionRow: View {
+private struct PermissionSection: View {
     @Environment(EpisodeNotifications.self) private var notifications
     @Environment(\.openURL) private var openURL
 
@@ -113,11 +127,13 @@ private struct PermissionRow: View {
         case .authorized:
             EmptyView()
         case .notDetermined:
-            Button("Allow Notifications") {
-                Task { await notifications.requestAuthorization() }
+            Section {
+                Button("Allow Notifications") {
+                    Task { await notifications.requestAuthorization() }
+                }
             }
         case .denied:
-            VStack(alignment: .leading, spacing: 8) {
+            Section {
                 Label("Notifications are turned off for TV Tracker.", systemImage: "bell.slash")
                     .foregroundStyle(.secondary)
                 Button("Open Settings") {

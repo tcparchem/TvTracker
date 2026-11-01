@@ -27,6 +27,10 @@ struct TVMazeShow: Decodable {
         var original: String?
     }
 
+    struct Externals: Decodable {
+        var imdb: String?
+    }
+
     struct Embedded: Decodable {
         var nextepisode: TVMazeEpisode?
         var previousepisode: TVMazeEpisode?
@@ -44,10 +48,11 @@ struct TVMazeShow: Decodable {
     var network: Channel?
     var webChannel: Channel?
     var image: Image?
+    var externals: Externals?
     var embedded: Embedded?
 
     enum CodingKeys: String, CodingKey {
-        case id, name, url, status, premiered, genres, summary, schedule, network, webChannel, image
+        case id, name, url, status, premiered, genres, summary, schedule, network, webChannel, image, externals
         case embedded = "_embedded"
     }
 }
@@ -61,10 +66,15 @@ struct TVMazeEpisode: Decodable {
     var airtime: String?
     var airstamp: String?
     var runtime: Int?
+    var summary: String?
+    var image: TVMazeShow.Image?
 }
 
 struct TVMazeSeason: Decodable {
     var id: Int
     var number: Int?
+    var name: String?
+    var episodeOrder: Int?
     var premiereDate: String?
+    var endDate: String?
 }

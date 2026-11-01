@@ -1,0 +1,219 @@
+{
+    "id": 2993,
+    "url": "https://www.tvmaze.com/shows/2993/stranger-things",
+    "name": "Stranger Things",
+    "type": "Scripted",
+    "language": "English",
+    "genres": [
+        "Drama",
+        "Horror",
+        "Science-Fiction"
+    ],
+    "status": "Ended",
+    "runtime": null,
+    "averageRuntime": 65,
+    "premiered": "2016-07-15",
+    "ended": "2025-12-31",
+    "officialSite": "https://www.netflix.com/title/80057281",
+    "schedule": {
+        "time": "",
+        "days": [
+            "Wednesday"
+        ]
+    },
+    "rating": {
+        "average": 8.4
+    },
+    "weight": 100,
+    "network": null,
+    "webChannel": {
+        "id": 1,
+        "name": "Netflix",
+        "country": null,
+        "officialSite": "https://www.netflix.com/"
+    },
+    "dvdCountry": null,
+    "externals": {
+        "tvrage": 48493,
+        "thetvdb": 305288,
+        "imdb": "tt4574334"
+    },
+    "image": {
+        "medium": "https://static.tvmaze.com/uploads/images/medium_portrait/595/1489169.jpg",
+        "original": "https://static.tvmaze.com/uploads/images/original_untouched/595/1489169.jpg"
+    },
+    "summary": "<p>When a young boy vanishes, a small town uncovers a mystery involving secret experiments, terrifying supernatural forces and one strange little girl.</p>",
+    "updated": 1767306162,
+    "_links": {
+        "self": {
+            "href": "https://api.tvmaze.com/shows/2993"
+        },
+        "previousepisode": {
+            "href": "https://api.tvmaze.com/episodes/3046158",
+            "name": "Chapter Eight: The Rightside Up"
+        }
+    },
+    "_embedded": {
+        "previousepisode": {
+            "id": 3046158,
+            "url": "https://www.tvmaze.com/episodes/3046158/stranger-things-5x08-chapter-eight-the-rightside-up",
+            "name": "Chapter Eight: The Rightside Up",
+            "season": 5,
+            "number": 8,
+            "type": "regular",
+            "airdate": "2025-12-31",
+            "airtime": "",
+            "airstamp": "2025-12-31T12:00:00+00:00",
+            "runtime": 128,
+            "rating": {
+                "average": 7.7
+            },
+            "image": {
+                "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/606/1515128.jpg",
+                "original": "https://static.tvmaze.com/uploads/images/original_untouched/606/1515128.jpg"
+            },
+            "summary": "<p>As Vecna prepares to destroy the world as we know it, the party must put everything on the line to defeat him once and for all.</p>",
+            "_links": {
+                "self": {
+                    "href": "https://api.tvmaze.com/episodes/3046158"
+                },
+                "show": {
+                    "href": "https://api.tvmaze.com/shows/2993",
+                    "name": "Stranger Things"
+                }
+            }
+        },
+        "seasons": [
+            {
+                "id": 9601,
+                "url": "https://www.tvmaze.com/seasons/9601/stranger-things-season-1",
+                "number": 1,
+                "name": "Stranger Things",
+                "episodeOrder": 8,
+                "premiereDate": "2016-07-15",
+                "endDate": "2016-07-15",
+                "network": null,
+                "webChannel": {
+                    "id": 1,
+                    "name": "Netflix",
+                    "country": null,
+                    "officialSite": "https://www.netflix.com/"
+                },
+                "image": {
+                    "medium": "https://static.tvmaze.com/uploads/images/medium_portrait/67/168945.jpg",
+                    "original": "https://static.tvmaze.com/uploads/images/original_untouched/67/168945.jpg"
+                },
+                "summary": "<p>When a young boy vanishes, a small town uncovers a mystery involving secret experiments, terrifying supernatural forces, and one strange little girl.</p>",
+                "_links": {
+                    "self": {
+                        "href": "https://api.tvmaze.com/seasons/9601"
+                    }
+                }
+            },
+            {
+                "id": 52465,
+                "url": "https://www.tvmaze.com/seasons/52465/stranger-things-season-2",
+                "number": 2,
+                "name": "Stranger Things 2",
+                "episodeOrder": 9,
+                "premiereDate": "2017-10-27",
+                "endDate": "2017-10-27",
+                "network": null,
+                "webChannel": {
+                    "id": 1,
+                    "name": "Netflix",
+                    "country": null,
+                    "officialSite": "https://www.netflix.com/"
+                },
+                "image": {
+                    "medium": "https://static.tvmaze.com/uploads/images/medium_portrait/392/980860.jpg",
+                    "original": "https://static.tvmaze.com/uploads/images/original_untouched/392/980860.jpg"
+                },
+                "summary": "<p>A year after Will's return, everything seems back to normal\u2026 but a darkness lurks just beneath the surface, threatening all of Hawkins.</p>",
+                "_links": {
+                    "self": {
+                        "href": "https://api.tvmaze.com/seasons/52465"
+                    }
+                }
+            },
+            {
+                "id": 73742,
+                "url": "https://www.tvmaze.com/seasons/73742/stranger-things-season-3",
+                "number": 3,
+                "name": "Stranger Things 3",
+                "episodeOrder": 8,
+                "premiereDate": "2019-07-04",
+                "endDate": "2019-07-04",
+                "network": null,
+                "webChannel": {
+                    "id": 1,
+                    "name": "Netflix",
+                    "country": null,
+                    "officialSite": "https://www.netflix.com/"
+                },
+                "image": {
+                    "medium": "https://static.tvmaze.com/uploads/images/medium_portrait/392/980862.jpg",
+                    "original": "https://static.tvmaze.com/uploads/images/original_untouched/392/980862.jpg"
+                },
+                "summary": "<p>Budding romance. A brand-new mall. And rabid rats running toward danger. It's the summer of 1985 in Hawkins ... and one summer can change everything.</p>",
+                "_links": {
+                    "self": {
+                        "href": "https://api.tvmaze.com/seasons/73742"
+                    }
+                }
+            },
+            {
+                "id": 100928,
+                "url": "https://www.tvmaze.com/seasons/100928/stranger-things-season-4",
+                "number": 4,
+                "name": "Stranger Things 4",
+                "episodeOrder": 9,
+                "premiereDate": "2022-05-27",
+                "endDate": "2022-07-01",
+                "network": null,
+                "webChannel": {
+                    "id": 1,
+                    "name": "Netflix",
+                    "country": null,
+                    "officialSite": "https://www.netflix.com/"
+                },
+                "image": {
+                    "medium": "https://static.tvmaze.com/uploads/images/medium_portrait/398/996916.jpg",
+                    "original": "https://static.tvmaze.com/uploads/images/original_untouched/398/996916.jpg"
+                },
+                "summary": "<p>It's been six months since the Battle of Starcourt, which brought terror and destruction to Hawkins. Struggling with the aftermath, our group of friends are separated for the first time - and navigating the complexities of high school hasn't made things any easier. In this most vulnerable time, a new and horrifying supernatural threat surfaces, presenting a gruesome mystery that, if solved, might finally put an end to the horrors of the Upside Down.</p>",
+                "_links": {
+                    "self": {
+                        "href": "https://api.tvmaze.com/seasons/100928"
+                    }
+                }
+            },
+            {
+                "id": 137136,
+                "url": "https://www.tvmaze.com/seasons/137136/stranger-things-season-5",
+                "number": 5,
+                "name": "Stranger Things 5",
+                "episodeOrder": 8,
+                "premiereDate": "2025-11-26",
+                "endDate": "2025-12-31",
+                "network": null,
+                "webChannel": {
+                    "id": 1,
+                    "name": "Netflix",
+                    "country": null,
+                    "officialSite": "https://www.netflix.com/"
+                },
+                "image": {
+                    "medium": "https://static.tvmaze.com/uploads/images/medium_portrait/597/1493614.jpg",
+                    "original": "https://static.tvmaze.com/uploads/images/original_untouched/597/1493614.jpg"
+                },
+                "summary": "<p>The fall of 1987. Hawkins is scarred by the opening of the Rifts, and our heroes are united by a single goal: find and kill Vecna. But he has vanished \u2014 his whereabouts and plans unknown. Complicating their mission, the government has placed the town under military quarantine and intensified its hunt for Eleven, forcing her back into hiding. As the anniversary of Will's disappearance approaches, so does a heavy, familiar dread. The final battle is looming \u2014 and with it, a darkness more powerful and more deadly than anything they've faced before. To end this nightmare, they'll need everyone \u2014 the full party \u2014 standing together, one last time.</p>",
+                "_links": {
+                    "self": {
+                        "href": "https://api.tvmaze.com/seasons/137136"
+                    }
+                }
+            }
+        ]
+    }
+}

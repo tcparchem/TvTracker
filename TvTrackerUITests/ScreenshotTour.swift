@@ -40,9 +40,22 @@ final class ScreenshotTour: XCTestCase {
         snapshot(app, "7-settings")
         app.buttons["closeSettingsButton"].tap()
 
+        app.tabBars.buttons["Watchlist"].tap()
+        XCTAssertTrue(app.navigationBars["Watchlist"].waitForExistence(timeout: 5))
+        snapshot(app, "8a-watchlist")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Copper Coast")).firstMatch.tap()
+        let guideLink = app.buttons["episodeGuideLink"]
+        XCTAssertTrue(guideLink.waitForExistence(timeout: 5))
+        snapshot(app, "8b-watchlist-detail")
+        guideLink.tap()
+        XCTAssertTrue(app.staticTexts["Chapter 1"].waitForExistence(timeout: 5))
+        snapshot(app, "8c-episode-guide")
+        app.navigationBars.buttons["BackButton"].tap()
+        app.navigationBars.buttons["BackButton"].tap()
+
         app.tabBars.buttons["Watched"].tap()
         XCTAssertTrue(app.navigationBars["Watched"].waitForExistence(timeout: 5))
-        snapshot(app, "8-watched")
+        snapshot(app, "8d-watched")
 
         app.tabBars.buttons["Search"].tap()
         snapshot(app, "9-search-empty")

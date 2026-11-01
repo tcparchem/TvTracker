@@ -9,16 +9,25 @@ when each one's next episode comes out.
 - **Calendar** shows every episode of the shows you're watching by **month**, **week** or **day**.
   The month grid has a colored dot per episode (by platform). Tap a day to see its episodes; tap a
   day in the week strip to open it in Day view; swipe or use the arrows to change period.
+- **Watchlist** keeps shows you want to watch, such as ones friends recommend. In Search, touch and
+  hold **+** and choose **Add to Watchlist…** to note who recommended it. Swipe right on a
+  watchlist show to start watching it.
 - **Watched** lists finished shows and calls out any that have a new episode coming.
-- **Search** finds shows by name. Tap **+** to add to Watching, or touch and hold to add to Watched.
-- **Show details** show the next and last episodes, the weekly slot converted to your time zone,
+- **Search** finds shows by name. Tap **+** to add to Watching, or touch and hold to add to the
+  Watchlist or Watched.
+- **Episode guide:** every season and episode of a show, including finished multi-season shows,
+  with air dates, runtimes and summaries (tap to expand). Opens from a show's page.
+- **Show details** link to the show on IMDb and TVmaze, and show the next and last episodes, the weekly slot converted to your time zone,
   and let you override the platform (for example, an FX show you watch on Hulu).
 
 - **Alerts:** by default you get one notification on the day each episode of a show you're
   watching comes out, saying what time it airs in your current time zone (for example "New episode
   today at 9:00 PM on HBO."). The gear button opens Settings: turn alerts off, choose the alert
   time (9:00 AM by default), or switch to an alert at the moment each episode airs. Each show's
-  page has its own Episode Alerts switch.
+  page has its own Alerts switch.
+- **New seasons and renewals:** for shows you're watching or have watched, you get an alert when a
+  show is renewed (back from "awaiting renewal" or ended), a new season is announced, or a season
+  gets a premiere date, plus one on premiere day. It has its own switch in Settings.
 
 Swipe right on a row to move a show between Watching and Watched; swipe left to remove it.
 
@@ -38,8 +47,9 @@ Show data comes from the [TVmaze API](https://www.tvmaze.com/api). It was chosen
 - It's free for this use. Data is licensed CC BY-SA, and the app credits TVmaze in Search and on
   every show's detail page as required.
 
-Each refresh loads the show plus every episode of its current (and any announced) season, which
-feeds the calendar and alerts. Rate limits (about 20 requests per 10 seconds) are handled with limited concurrency and
+Each refresh loads the show, its list of seasons and IMDb ID, and every episode of its current (and
+any announced) season, which feeds the calendar and alerts. The episode guide loads other seasons
+on demand. Renewals are spotted by comparing a show's seasons and status with the previous refresh. Rate limits (about 20 requests per 10 seconds) are handled with limited concurrency and
 backoff that honours `Retry-After`.
 
 **Possible addition:** [TMDB](https://developer.themoviedb.org) offers per-country "where to
@@ -58,7 +68,8 @@ Packages/TrackerKit/        All logic, independent of UI
   Domain/                   Value types: ShowDetails, Episode, Platform, statuses
   Networking/               HTTPClient seam, TVmaze client, DTOs and mapping
   Persistence/              Versioned SwiftData schema, migration plan, container
-  Library/                  ShowLibrary (add/update/refresh), RefreshPolicy
+  Library/                  ShowLibrary (add/update/refresh), RefreshPolicy, SeasonChangeDetector
+  Guide/                    EpisodeGuide: seasons loaded on demand and cached
   Notifications/            Alert preferences, pure NotificationPlanner, scheduler over a
                             NotificationCenterClient seam
   Scheduling/               Release-day grouping, month/week/day calendar math, date text
@@ -69,7 +80,9 @@ TvTrackerUITests/           XCUITest flows plus a screenshot tour
 
 - **Swift 6** with strict concurrency. The app target defaults to `@MainActor` isolation.
 - **SwiftData** with versioned schemas and a tested migration plan. V2 added season episodes and
-  per-show alerts; migrated shows are refetched so their episodes load.
+  per-show alerts; V3 added seasons, IMDb IDs and recommendations. Migrated shows are refetched so
+  the new data loads. Earlier schemas are frozen copies, and `Episode`/`AiringSlot` (stored in
+  every version) never change.
 - **Observation** (`@Observable`) for `ShowLibrary` and `ShowSearch`, injected through the SwiftUI
   environment; views read persisted data directly with `@Query`.
 - **Liquid Glass**: system tab bar with a search tab and minimize-on-scroll, glass and

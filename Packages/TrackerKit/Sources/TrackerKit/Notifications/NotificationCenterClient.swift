@@ -49,7 +49,10 @@ public struct SystemNotificationCenter: NotificationCenterClient {
         content.sound = .default
         content.threadIdentifier = "show-\(notification.showID)"
         content.userInfo = [Self.showIDKey: notification.showID]
-        let trigger = UNCalendarNotificationTrigger(dateMatching: notification.fireComponents, repeats: false)
+        // A request without a trigger is delivered right away.
+        let trigger = notification.fireComponents.map {
+            UNCalendarNotificationTrigger(dateMatching: $0, repeats: false)
+        }
         try await center.add(UNNotificationRequest(identifier: notification.id, content: content, trigger: trigger))
     }
 

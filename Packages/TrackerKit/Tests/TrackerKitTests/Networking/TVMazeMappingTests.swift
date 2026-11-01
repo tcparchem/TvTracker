@@ -60,6 +60,62 @@ struct TVMazeMappingTests {
         #expect(shows[1].platform == Platform(name: "HBO Max", kind: .streaming))
     }
 
+    @Test func finishedShowListsEverySeasonAndItsIMDbID() throws {
+        let show = try decodeShow("show-stranger-things-seasons")
+
+        #expect(show.runStatus == .ended)
+        #expect(show.imdbID == "tt4574334")
+        #expect(show.imdbURL == URL(string: "https://www.imdb.com/title/tt4574334/"))
+        #expect(show.seasons.map(\.number) == [1, 2, 3, 4, 5])
+        #expect(
+            show.seasons.first
+                == SeasonSummary(
+                    id: 9601,
+                    number: 1,
+                    name: "Stranger Things",
+                    episodeCount: 8,
+                    premiereDate: "2016-07-15",
+                    endDate: "2016-07-15"
+                ))
+        #expect(show.nextEpisode == nil)
+    }
+
+    @Test func seasonEpisodesMapForTheGuide() throws {
+        let episodes = try JSONDecoder().decode([TVMazeEpisode].self, from: Fixture.data("season-9601-episodes"))
+            .map(GuideEpisode.init)
+
+        #expect(episodes.count == 8)
+        let first = try #require(episodes.first)
+        #expect(first.name == "Chapter One: The Vanishing of Will Byers")
+        #expect(first.season == 1)
+        #expect(first.number == 1)
+        #expect(first.airdate == "2016-07-15")
+        #expect(first.airstamp != nil)
+        #expect(first.summary?.contains("<p>") == false)
+        #expect(first.summary?.isEmpty == false)
+        #expect(first.imageURL?.scheme == "https")
+        #expect(first.shortCode == "E1")
+        #expect(first.scheduled?.code == "S1 E1")
+    }
+
+    @Test(arguments: [
+        (String?.some("tt0903747"), true),
+        ("tt12", false),
+        ("nm0000123", false),
+        ("tt0903747/reviews", false),
+        (nil, false),
+    ])
+    func imdbIdentifiersAreValidated(id: String?, isValid: Bool) {
+        #expect((IMDb.url(forTitle: id) != nil) == isValid)
+    }
+
+    @Test func specialsHaveNoNumber() {
+        let special = GuideEpisode.sample(id: 1, number: nil)
+        #expect(special.shortCode == "Special")
+        #expect(SeasonSummary(id: 1, number: nil, name: "Holiday Specials").title == "Holiday Specials")
+        #expect(SeasonSummary(id: 1, number: 3).title == "Season 3")
+    }
+
     @Test func sparseShowDecodes() throws {
         let json = Data(#"{"id": 7, "name": "Mystery"}"#.utf8)
         let show = ShowDetails(try JSONDecoder().decode(TVMazeShow.self, from: json))

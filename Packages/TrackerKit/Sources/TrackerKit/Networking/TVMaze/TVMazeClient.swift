@@ -58,6 +58,11 @@ public struct TVMazeClient: ShowCatalog {
         return details
     }
 
+    public func episodes(inSeason seasonID: Int) async throws(CatalogError) -> [GuideEpisode] {
+        let episodes: [TVMazeEpisode] = try await get("seasons/\(seasonID)/episodes", query: [])
+        return episodes.map(GuideEpisode.init)
+    }
+
     /// The seasons worth loading for a schedule: the ones holding the previous and next episodes,
     /// and any that haven't premiered yet. At most the three latest, to bound the request count.
     static func relevantSeasonIDs(of show: TVMazeShow, now: Date) -> [Int] {

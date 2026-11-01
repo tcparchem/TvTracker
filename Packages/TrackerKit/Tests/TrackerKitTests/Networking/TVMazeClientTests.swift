@@ -112,6 +112,15 @@ struct TVMazeClientTests {
         #expect(TVMazeClient.merged([late, early, late]) == [early, late])
     }
 
+    @Test func seasonEpisodesForTheGuide() async throws {
+        let http = MockHTTPClient([.response(status: 200, data: try Fixture.data("season-9601-episodes"))])
+
+        let episodes = try await makeClient(http).episodes(inSeason: 9601)
+
+        #expect(episodes.count == 8)
+        #expect(http.requests.first?.url?.path() == "/seasons/9601/episodes")
+    }
+
     @Test func retriesRateLimitedRequestsWithBackoff() async throws {
         let sleeps = SleepRecorder()
         let http = MockHTTPClient([

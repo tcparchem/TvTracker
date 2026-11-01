@@ -4,7 +4,7 @@ import Foundation
 public struct RefreshPolicy: Sendable {
     /// Maximum age of data for shows the user is currently watching.
     public var watchingMaxAge: Duration
-    /// Maximum age of data for finished shows, which change rarely.
+    /// Maximum age of data for finished and watchlist shows, which change rarely.
     public var watchedMaxAge: Duration
 
     public init(

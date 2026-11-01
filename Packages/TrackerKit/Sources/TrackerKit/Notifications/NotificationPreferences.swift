@@ -12,14 +12,30 @@ public struct NotificationPreferences: Codable, Equatable, Sendable {
         public var id: Self { self }
     }
 
+    /// Alerts for new episodes of shows being watched.
     public var isEnabled = true
     public var timing = Timing.releaseDay
     /// Hour (0-23) of the release-day alert, in the device's current time zone.
     public var reminderHour = 9
     /// Minute (0-59) of the release-day alert.
     public var reminderMinute = 0
+    /// Alerts when watching or watched shows are renewed, get a new season, or premiere one.
+    public var seasonAlertsEnabled = true
 
     public init() {}
+
+    // Decodes field by field so preferences saved by older versions keep their values and pick up
+    // defaults for anything added since.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let defaults = NotificationPreferences()
+        isEnabled = try container.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? defaults.isEnabled
+        timing = try container.decodeIfPresent(Timing.self, forKey: .timing) ?? defaults.timing
+        reminderHour = try container.decodeIfPresent(Int.self, forKey: .reminderHour) ?? defaults.reminderHour
+        reminderMinute = try container.decodeIfPresent(Int.self, forKey: .reminderMinute) ?? defaults.reminderMinute
+        seasonAlertsEnabled =
+            try container.decodeIfPresent(Bool.self, forKey: .seasonAlertsEnabled) ?? defaults.seasonAlertsEnabled
+    }
 }
 
 /// Persists `NotificationPreferences` in user defaults, which never leave the device.

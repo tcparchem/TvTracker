@@ -241,4 +241,67 @@ struct ShowLibraryTests {
         #expect(changes == afterTracking + 1)
         #expect(!show.notificationsEnabled)
     }
+
+    @Test func watchlistShowsRememberWhoRecommendedThem() async throws {
+        catalog.setShow(.sample(id: 1))
+
+        let show = await library.track(.sample(id: 1), as: .wantToWatch, recommendedBy: "  Sam ")
+
+        #expect(show.watchStatus == .wantToWatch)
+        #expect(show.recommendedBy == "Sam")
+
+        await library.track(.sample(id: 1), as: .watching)
+        #expect(show.watchStatus == .watching)
+        #expect(show.recommendedBy == "Sam", "Starting a show keeps the recommendation")
+
+        library.setRecommendedBy("", for: show)
+        #expect(show.recommendedBy == nil)
+    }
+
+    @Test func refreshStoresSeasonsAndIMDbID() async throws {
+        let seasons = [SeasonSummary(id: 10, number: 1), SeasonSummary(id: 20, number: 2)]
+        catalog.setShow(.sample(id: 1, seasons: seasons, imdbID: "tt4574334"))
+
+        let show = await library.track(.sample(id: 1), as: .watched)
+
+        #expect(show.seasons == seasons)
+        #expect(show.imdbURL == URL(string: "https://www.imdb.com/title/tt4574334/"))
+    }
+
+    @Test func refreshReportsNewSeasons() async throws {
+        catalog.setShow(.sample(id: 1, name: "Severance", seasons: [SeasonSummary(id: 10, number: 2)]))
+        var reported: [ShowEvent] = []
+        library.onShowEvents = { reported += $0 }
+        let show = await library.track(.sample(id: 1), as: .watched)
+        #expect(reported.isEmpty, "Adding a show sets the baseline")
+
+        catalog.setShow(
+            .sample(
+                id: 1, name: "Severance", seasons: [SeasonSummary(id: 10, number: 2), SeasonSummary(id: 20, number: 3)])
+        )
+        try await library.refresh(show)
+
+        #expect(
+            reported == [ShowEvent(showID: 1, showName: "Severance", kind: .newSeason(number: 3, premiereDate: nil))])
+
+        await library.refreshShows(force: true)
+        #expect(reported.count == 1, "News is reported once")
+    }
+
+    @Test func batchRefreshReportsRenewalsTogether() async throws {
+        for id in 1...2 {
+            catalog.setShow(.sample(id: id, runStatus: .toBeDetermined, seasons: [SeasonSummary(id: id, number: 1)]))
+            await library.track(.sample(id: id), as: .watched)
+        }
+        var batches: [[ShowEvent]] = []
+        library.onShowEvents = { batches.append($0) }
+        for id in 1...2 {
+            catalog.setShow(.sample(id: id, runStatus: .running, seasons: [SeasonSummary(id: id, number: 1)]))
+        }
+
+        await library.refreshShows(force: true)
+
+        #expect(batches.count == 1)
+        #expect(batches.first?.map(\.kind) == [.renewed, .renewed])
+    }
 }

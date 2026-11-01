@@ -38,13 +38,30 @@ public final class EpisodeNotifications {
         authorization = await center.authorization()
     }
 
-    /// Asks for permission the first time it's useful: alerts are on and something is being watched.
+    /// Asks for permission the first time it's useful: alerts are on and a show could send one.
     public func requestAuthorizationIfNeeded() async {
         await refreshAuthorization()
-        guard authorization == .notDetermined, preferences.notifications.isEnabled, !showsWithAlerts().isEmpty else {
-            return
-        }
+        let wantsAlerts = preferences.notifications.isEnabled || preferences.notifications.seasonAlertsEnabled
+        guard authorization == .notDetermined, wantsAlerts, !sources().isEmpty else { return }
         await requestAuthorization()
+    }
+
+    /// Announces renewals and new seasons right away, for shows the user watches or has watched.
+    public func deliver(_ events: [ShowEvent]) async {
+        guard preferences.notifications.seasonAlertsEnabled else { return }
+        await refreshAuthorization()
+        guard authorization == .authorized else { return }
+        let planner = NotificationPlanner(calendar: calendar())
+        for event in events {
+            guard let show = trackedShow(id: event.showID), show.notificationsEnabled,
+                show.watchStatus != .wantToWatch
+            else { continue }
+            do {
+                try await center.add(planner.notification(for: event))
+            } catch {
+                logger.error("Couldn't deliver news for show \(event.showID): \(error.localizedDescription)")
+            }
+        }
     }
 
     public func requestAuthorization() async {
@@ -68,16 +85,8 @@ public final class EpisodeNotifications {
         await refreshAuthorization()
         let planned: [PlannedNotification]
         if authorization == .authorized {
-            let sources = showsWithAlerts().map { show in
-                NotificationSource(
-                    showID: show.showID,
-                    showName: show.name,
-                    platformName: show.displayPlatformName,
-                    episodes: show.knownEpisodes
-                )
-            }
             planned = NotificationPlanner(calendar: calendar())
-                .plan(for: sources, preferences: preferences.notifications, now: now())
+                .plan(for: sources(), preferences: preferences.notifications, now: now())
         } else {
             planned = []
         }
@@ -93,9 +102,31 @@ public final class EpisodeNotifications {
         }
     }
 
-    /// Shows being watched with alerts turned on.
-    private func showsWithAlerts() -> [TrackedShow] {
-        let shows = (try? modelContext.fetch(FetchDescriptor(predicate: TrackedShow.predicate(for: .watching)))) ?? []
-        return shows.filter(\.notificationsEnabled)
+    /// Shows that can send alerts: every episode of shows being watched, and season premieres of
+    /// finished ones. Watchlist shows and shows with alerts turned off send none.
+    private func sources() -> [NotificationSource] {
+        let shows = (try? modelContext.fetch(FetchDescriptor<TrackedShow>())) ?? []
+        return shows.compactMap { show in
+            guard show.notificationsEnabled else { return nil }
+            let scope: NotificationSource.Scope
+            switch show.watchStatus {
+            case .watching: scope = .allEpisodes
+            case .watched: scope = .seasonPremieres
+            case .wantToWatch: return nil
+            }
+            return NotificationSource(
+                showID: show.showID,
+                showName: show.name,
+                platformName: show.displayPlatformName,
+                episodes: show.knownEpisodes,
+                scope: scope
+            )
+        }
+    }
+
+    private func trackedShow(id: Int) -> TrackedShow? {
+        var descriptor = FetchDescriptor<TrackedShow>(predicate: #Predicate { $0.showID == id })
+        descriptor.fetchLimit = 1
+        return (try? modelContext.fetch(descriptor))?.first
     }
 }

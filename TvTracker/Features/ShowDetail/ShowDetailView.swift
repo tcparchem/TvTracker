@@ -12,7 +12,13 @@ struct ShowDetailView: View {
     @State private var isConfirmingRemoval = false
     @State private var isRemoving = false
     @State private var platformDraft = ""
-    @FocusState private var isEditingPlatform: Bool
+    @State private var recommenderDraft = ""
+    @FocusState private var editingField: EditableField?
+
+    private enum EditableField {
+        case platform
+        case recommender
+    }
 
     var body: some View {
         if show.isDeleted {
@@ -53,6 +59,17 @@ struct ShowDetailView: View {
                 }
             }
 
+            if !show.seasons.isEmpty {
+                Section {
+                    NavigationLink {
+                        EpisodeGuideView(show: show)
+                    } label: {
+                        LabeledContent("Episode Guide", value: seasonCount)
+                    }
+                    .accessibilityIdentifier("episodeGuideLink")
+                }
+            }
+
             Section("Schedule") {
                 // Between seasons the catalog keeps the old slot, which would be misleading.
                 if upcomingEpisode != nil, let slot = show.airingSlot,
@@ -64,8 +81,8 @@ struct ShowDetailView: View {
             }
 
             Section {
-                Toggle("Episode Alerts", isOn: alertsBinding)
-                    .disabled(show.watchStatus != .watching)
+                Toggle("Alerts", isOn: alertsBinding)
+                    .disabled(show.watchStatus == .wantToWatch)
                     .accessibilityIdentifier("showAlertsToggle")
             } header: {
                 Text("Notifications")
@@ -75,10 +92,10 @@ struct ShowDetailView: View {
 
             Section {
                 TextField("Platform", text: $platformDraft, prompt: Text(show.platformName ?? "Netflix, Hulu, Plex…"))
-                    .focused($isEditingPlatform)
+                    .focused($editingField, equals: .platform)
                     .submitLabel(.done)
                     .autocorrectionDisabled()
-                    .onSubmit(savePlatform)
+                    .onSubmit(saveDrafts)
                     .accessibilityIdentifier("platformField")
             } header: {
                 Text("Watching On")
@@ -90,6 +107,17 @@ struct ShowDetailView: View {
                 }
             }
 
+            Section {
+                TextField("Recommended By", text: $recommenderDraft, prompt: Text("A friend's name"))
+                    .focused($editingField, equals: .recommender)
+                    .textContentType(.name)
+                    .submitLabel(.done)
+                    .onSubmit(saveDrafts)
+                    .accessibilityIdentifier("recommenderField")
+            } header: {
+                Text("Recommended By")
+            }
+
             if let summary = show.summary {
                 Section("About") {
                     Text(summary)
@@ -98,6 +126,12 @@ struct ShowDetailView: View {
             }
 
             Section {
+                if let imdbURL = show.imdbURL {
+                    Link(destination: imdbURL) {
+                        Label("View on IMDb", systemImage: "film")
+                    }
+                    .accessibilityIdentifier("imdbLink")
+                }
                 if let webURL = show.webURL {
                     Link(destination: webURL) {
                         Label("View on TVmaze", systemImage: "safari")
@@ -119,16 +153,17 @@ struct ShowDetailView: View {
         }
         .onAppear {
             platformDraft = show.customPlatformName ?? ""
+            recommenderDraft = show.recommendedBy ?? ""
         }
-        .onChange(of: isEditingPlatform) { _, isEditing in
-            if !isEditing { savePlatform() }
+        .onChange(of: editingField) { _, field in
+            if field == nil { saveDrafts() }
         }
         .onDisappear {
             // Deleting only once the view is gone avoids rendering a deleted model.
             if isRemoving {
                 library.remove(show)
             } else {
-                savePlatform()
+                saveDrafts()
             }
         }
         .confirmationDialog(
@@ -147,20 +182,35 @@ struct ShowDetailView: View {
 
     private var alertsBinding: Binding<Bool> {
         Binding {
-            show.notificationsEnabled && show.watchStatus == .watching
+            show.notificationsEnabled && show.watchStatus != .wantToWatch
         } set: { isEnabled in
             library.setNotificationsEnabled(isEnabled, for: show)
         }
     }
 
     private var alertsFooter: String {
-        guard show.watchStatus == .watching else {
-            return String(localized: "Alerts are sent for shows you're watching.")
+        let settings = preferences.notifications
+        switch show.watchStatus {
+        case .wantToWatch:
+            return String(localized: "Alerts start once you're watching the show.")
+        case .watching:
+            if !settings.isEnabled && !settings.seasonAlertsEnabled {
+                return String(localized: "Alerts are turned off in Settings.")
+            }
+            return String(
+                localized: "Get an alert on the day each new episode comes out, and when a new season is announced.")
+        case .watched:
+            if !settings.seasonAlertsEnabled {
+                return String(localized: "New season alerts are turned off in Settings.")
+            }
+            return String(
+                localized: "Get an alert if the show is renewed, when a new season is dated, and on premiere day.")
         }
-        guard preferences.notifications.isEnabled else {
-            return String(localized: "New episode alerts are turned off in Settings.")
-        }
-        return String(localized: "Get an alert on the day each new episode comes out.")
+    }
+
+    private var seasonCount: String {
+        let count = show.seasons.filter { $0.number != nil }.count
+        return count == 1 ? String(localized: "1 Season") : String(localized: "\(count) Seasons")
     }
 
     private var statusBinding: Binding<WatchStatus> {
@@ -171,9 +221,14 @@ struct ShowDetailView: View {
         }
     }
 
-    private func savePlatform() {
-        guard !show.isDeleted, platformDraft != (show.customPlatformName ?? "") else { return }
-        library.setCustomPlatformName(platformDraft, for: show)
+    private func saveDrafts() {
+        guard !show.isDeleted else { return }
+        if platformDraft != (show.customPlatformName ?? "") {
+            library.setCustomPlatformName(platformDraft, for: show)
+        }
+        if recommenderDraft != (show.recommendedBy ?? "") {
+            library.setRecommendedBy(recommenderDraft, for: show)
+        }
     }
 }
 
@@ -182,7 +237,7 @@ private struct ShowDetailHeader: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 16) {
-            PosterView(url: show.posterURL ?? show.thumbnailURL, width: 110)
+            PosterView(url: show.posterURL ?? show.thumbnailURL, width: 110, placeholderURL: show.thumbnailURL)
             VStack(alignment: .leading, spacing: 8) {
                 Text(show.name)
                     .font(.title2.bold())

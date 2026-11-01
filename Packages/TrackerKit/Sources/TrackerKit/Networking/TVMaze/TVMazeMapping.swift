@@ -28,7 +28,10 @@ extension ShowDetails {
                 timeZoneIdentifier: (show.network ?? show.webChannel)?.country?.timezone
             ),
             nextEpisode: show.embedded?.nextepisode.flatMap(Episode.init),
-            previousEpisode: show.embedded?.previousepisode.flatMap(Episode.init)
+            previousEpisode: show.embedded?.previousepisode.flatMap(Episode.init),
+            seasons: (show.embedded?.seasons ?? []).map(SeasonSummary.init)
+                .sorted { ($0.number ?? .max, $0.id) < ($1.number ?? .max, $1.id) },
+            imdbID: show.externals?.imdb.flatMap { IMDb.url(forTitle: $0) == nil ? nil : $0 }
         )
     }
 }
@@ -44,6 +47,36 @@ extension AiringSlot {
     static func weekdayNumber(forEnglishName name: String) -> Int? {
         let names = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
         return names.firstIndex(of: name.lowercased()).map { $0 + 1 }
+    }
+}
+
+extension SeasonSummary {
+    init(_ season: TVMazeSeason) {
+        self.init(
+            id: season.id,
+            number: season.number,
+            name: season.name.flatMap { $0.isEmpty ? nil : $0 },
+            episodeCount: season.episodeOrder,
+            premiereDate: season.premiereDate.flatMap { $0.isEmpty ? nil : $0 },
+            endDate: season.endDate.flatMap { $0.isEmpty ? nil : $0 }
+        )
+    }
+}
+
+extension GuideEpisode {
+    init(_ episode: TVMazeEpisode) {
+        self.init(
+            id: episode.id,
+            name: episode.name ?? "",
+            season: episode.season,
+            number: episode.number,
+            airstamp: episode.airstamp.flatMap(Episode.parseAirstamp),
+            airdate: episode.airdate ?? "",
+            hasAirtime: !(episode.airtime ?? "").isEmpty,
+            runtimeMinutes: episode.runtime,
+            summary: episode.summary.map(HTMLText.plainText(from:)).flatMap { $0.isEmpty ? nil : $0 },
+            imageURL: (episode.image?.medium ?? episode.image?.original).flatMap(URL.secure(_:))
+        )
     }
 }
 

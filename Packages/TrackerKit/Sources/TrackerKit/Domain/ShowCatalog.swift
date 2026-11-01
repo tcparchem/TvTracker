@@ -5,8 +5,11 @@ public protocol ShowCatalog: Sendable {
     /// Searches shows by name. Results don't include episode information.
     func searchShows(matching query: String) async throws(CatalogError) -> [ShowDetails]
 
-    /// Fetches a show including its next and previous episodes.
+    /// Fetches a show including its next and previous episodes, seasons and current episodes.
     func show(id: Int) async throws(CatalogError) -> ShowDetails
+
+    /// Fetches every episode of one season, in order, for the episode guide.
+    func episodes(inSeason seasonID: Int) async throws(CatalogError) -> [GuideEpisode]
 }
 
 public enum CatalogError: Error, Equatable, Sendable {

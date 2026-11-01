@@ -2,6 +2,7 @@ import Foundation
 
 /// A local notification ready to hand to the system.
 public struct PlannedNotification: Equatable, Sendable, Identifiable {
+    /// Scheduled episode alerts, which are all replaced whenever the plan is rebuilt.
     public static let identifierPrefix = "episode-"
 
     public var id: String
@@ -11,25 +12,41 @@ public struct PlannedNotification: Equatable, Sendable, Identifiable {
     public var body: String
     public var fireDate: Date
     /// The wall-clock moment to fire at, so the alert follows the device into new time zones.
-    public var fireComponents: DateComponents
+    /// `nil` delivers the alert right away.
+    public var fireComponents: DateComponents?
 }
 
 /// What the planner needs to know about a show.
 public struct NotificationSource: Sendable {
+    public enum Scope: Sendable {
+        /// Every new episode: shows being watched.
+        case allEpisodes
+        /// Only the first episode of each later season: finished shows that might come back.
+        case seasonPremieres
+    }
+
     public var showID: Int
     public var showName: String
     public var platformName: String?
     public var episodes: [Episode]
+    public var scope: Scope
 
-    public init(showID: Int, showName: String, platformName: String?, episodes: [Episode]) {
+    public init(
+        showID: Int,
+        showName: String,
+        platformName: String?,
+        episodes: [Episode],
+        scope: Scope = .allEpisodes
+    ) {
         self.showID = showID
         self.showName = showName
         self.platformName = platformName
         self.episodes = episodes
+        self.scope = scope
     }
 }
 
-/// Decides which episode alerts to schedule. Pure, so it's easy to test.
+/// Decides which alerts to send and what they say. Pure, so it's easy to test.
 public struct NotificationPlanner: Sendable {
     /// iOS keeps at most 64 pending local notifications per app; leave a little headroom.
     public static let maximumPending = 60
@@ -42,16 +59,27 @@ public struct NotificationPlanner: Sendable {
         self.locale = locale
     }
 
-    /// The soonest future alerts across all `sources`, at most `maximumPending`.
+    /// The soonest future episode alerts across all `sources`, at most `maximumPending`.
+    ///
+    /// Episode alerts follow `isEnabled`; season premiere alerts for finished shows follow
+    /// `seasonAlertsEnabled`.
     public func plan(
         for sources: [NotificationSource],
         preferences: NotificationPreferences,
         now: Date
     ) -> [PlannedNotification] {
-        guard preferences.isEnabled else { return [] }
         var planned: [PlannedNotification] = []
         for source in sources {
-            for episode in source.episodes {
+            let episodes: [Episode]
+            switch source.scope {
+            case .allEpisodes:
+                guard preferences.isEnabled else { continue }
+                episodes = source.episodes
+            case .seasonPremieres:
+                guard preferences.seasonAlertsEnabled else { continue }
+                episodes = source.episodes.filter(Self.isLaterSeasonPremiere)
+            }
+            for episode in episodes {
                 guard let fireDate = fireDate(for: episode, preferences: preferences), fireDate > now else {
                     continue
                 }
@@ -59,6 +87,46 @@ public struct NotificationPlanner: Sendable {
             }
         }
         return Array(planned.sorted { ($0.fireDate, $0.id) < ($1.fireDate, $1.id) }.prefix(Self.maximumPending))
+    }
+
+    /// An alert, delivered right away, announcing a renewal or new season.
+    public func notification(for event: ShowEvent) -> PlannedNotification {
+        let (id, body): (String, String)
+        switch event.kind {
+        case .newSeason(let number, let premiere?):
+            id = "season-\(event.showID)-\(number)-announced"
+            body = String(
+                localized: "Season \(number) is coming \(formattedDate(premiere)).",
+                bundle: .module,
+                locale: locale
+            )
+        case .newSeason(let number, nil):
+            id = "season-\(event.showID)-\(number)-announced"
+            body = String(localized: "Renewed for season \(number).", bundle: .module, locale: locale)
+        case .premiereScheduled(let season, let premiere):
+            id = "season-\(event.showID)-\(season)-dated"
+            body = String(
+                localized: "Season \(season) premieres \(formattedDate(premiere)).",
+                bundle: .module,
+                locale: locale
+            )
+        case .renewed:
+            id = "season-\(event.showID)-renewed"
+            body = String(localized: "Renewed! More episodes are on the way.", bundle: .module, locale: locale)
+        }
+        return PlannedNotification(
+            id: id,
+            showID: event.showID,
+            title: event.showName,
+            subtitle: "",
+            body: body,
+            fireDate: .now,
+            fireComponents: nil
+        )
+    }
+
+    static func isLaterSeasonPremiere(_ episode: Episode) -> Bool {
+        episode.number == 1 && (episode.season ?? 0) > 1
     }
 
     func fireDate(for episode: Episode, preferences: NotificationPreferences) -> Date? {
@@ -92,6 +160,9 @@ public struct NotificationPlanner: Sendable {
     }
 
     private func body(for episode: Episode, platform: String?, firingAt fireDate: Date) -> String {
+        if Self.isLaterSeasonPremiere(episode), let season = episode.season {
+            return premiereBody(season: season, episode: episode, platform: platform, firingAt: fireDate)
+        }
         guard episode.hasAirtime else {
             return if let platform {
                 String(localized: "New episode out today on \(platform).", bundle: .module, locale: locale)
@@ -99,9 +170,7 @@ public struct NotificationPlanner: Sendable {
                 String(localized: "New episode out today.", bundle: .module, locale: locale)
             }
         }
-        var style = Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, calendar: calendar)
-        style.timeZone = calendar.timeZone
-        let time = episode.airstamp.formatted(style)
+        let time = formattedTime(episode.airstamp)
         if episode.airstamp > fireDate {
             return if let platform {
                 String(localized: "New episode today at \(time) on \(platform).", bundle: .module, locale: locale)
@@ -111,10 +180,48 @@ public struct NotificationPlanner: Sendable {
         }
         return if let platform {
             String(
-                localized: "New episode out now on \(platform). It came out at \(time).", bundle: .module,
-                locale: locale)
+                localized: "New episode out now on \(platform). It came out at \(time).",
+                bundle: .module,
+                locale: locale
+            )
         } else {
             String(localized: "New episode out now. It came out at \(time).", bundle: .module, locale: locale)
         }
+    }
+
+    private func premiereBody(season: Int, episode: Episode, platform: String?, firingAt fireDate: Date) -> String {
+        guard episode.hasAirtime, episode.airstamp > fireDate else {
+            return if let platform {
+                String(localized: "Season \(season) premieres today on \(platform).", bundle: .module, locale: locale)
+            } else {
+                String(localized: "Season \(season) premieres today.", bundle: .module, locale: locale)
+            }
+        }
+        let time = formattedTime(episode.airstamp)
+        return if let platform {
+            String(
+                localized: "Season \(season) premieres today at \(time) on \(platform).",
+                bundle: .module,
+                locale: locale
+            )
+        } else {
+            String(localized: "Season \(season) premieres today at \(time).", bundle: .module, locale: locale)
+        }
+    }
+
+    private func formattedTime(_ date: Date) -> String {
+        var style = Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, calendar: calendar)
+        style.timeZone = calendar.timeZone
+        return date.formatted(style)
+    }
+
+    /// A `yyyy-MM-dd` date as "March 5, 2027".
+    private func formattedDate(_ airdate: String) -> String {
+        guard let components = Episode.dateComponents(fromAirdate: airdate),
+            let date = calendar.date(from: components)
+        else { return airdate }
+        var style = Date.FormatStyle(date: .long, time: .omitted, locale: locale, calendar: calendar)
+        style.timeZone = calendar.timeZone
+        return date.formatted(style)
     }
 }

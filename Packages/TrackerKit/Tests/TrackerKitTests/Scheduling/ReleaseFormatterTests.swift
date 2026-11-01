@@ -88,4 +88,15 @@ struct ReleaseFormatterTests {
         #expect(formatter.timeOfDay(for: timed)?.replacing("\u{202F}", with: " ") == "9:00 PM")
         #expect(formatter.timeOfDay(for: dateOnly) == nil)
     }
+
+    @Test func compactRelease() {
+        let aired = Episode.sample(airstamp: .iso("2016-07-15T07:00:00Z"), airdate: "2016-07-15")
+        let upcoming = Episode.sample(airstamp: .iso("2026-11-06T02:00:00Z"))
+        let upcomingDateOnly = Episode.sample(
+            airstamp: .iso("2026-11-06T12:00:00Z"), airdate: "2026-11-06", hasAirtime: false)
+
+        #expect(formatter.compactRelease(for: aired) == "Jul 15, 2016")
+        #expect(formatter.compactRelease(for: upcoming).replacing("\u{202F}", with: " ") == "Nov 5, 2026 at 9:00 PM")
+        #expect(formatter.compactRelease(for: upcomingDateOnly) == "Nov 6, 2026")
+    }
 }

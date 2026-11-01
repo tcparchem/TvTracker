@@ -91,6 +91,15 @@ public struct ReleaseFormatter: Sendable {
         episode.hasAirtime ? episode.airstamp.formatted(timeStyle) : nil
     }
 
+    /// A compact release date for lists of many episodes, such as "Sep 1, 2026", with the time
+    /// added for upcoming episodes, such as "Nov 5, 2026 at 9:00 PM".
+    public func compactRelease(for episode: Episode) -> String {
+        let date = episode.releaseDay(in: calendar).formatted(dateStyle.month(.abbreviated).day().year())
+        guard episode.hasAirtime, episode.airstamp > now else { return date }
+        let time = episode.airstamp.formatted(timeStyle)
+        return String(localized: "\(date) at \(time)", bundle: .module, locale: locale)
+    }
+
     /// A heading for a calendar period: "November 2026", "Nov 1 – 7, 2026" or "Sunday, November 1".
     public func title(forPeriodContaining date: Date, scope: EpisodeCalendar.Scope) -> String {
         switch scope {

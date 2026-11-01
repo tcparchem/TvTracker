@@ -12,11 +12,14 @@ struct SearchResultRow: View {
             NavigationLink(value: trackedShow) {
                 HStack {
                     row
-                    Label(trackedShow.watchStatus.localizedName, systemImage: "checkmark")
-                        .labelStyle(.iconOnly)
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(.tint)
-                        .accessibilityLabel(Text("Added as \(trackedShow.watchStatus.localizedName)"))
+                    Label(
+                        trackedShow.watchStatus.localizedName,
+                        systemImage: trackedShow.watchStatus == .wantToWatch ? "bookmark.fill" : "checkmark"
+                    )
+                    .labelStyle(.iconOnly)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.tint)
+                    .accessibilityLabel(Text("Added as \(trackedShow.watchStatus.localizedName)"))
                 }
             }
         } else {
@@ -59,6 +62,7 @@ struct SearchResultRow: View {
     @ViewBuilder
     private var addActions: some View {
         Button("Add to Watching", systemImage: "play.tv") { add(.watching) }
+        Button("Add to Watchlist…", systemImage: "bookmark") { add(.wantToWatch) }
         Button("Add to Watched", systemImage: "checkmark.circle") { add(.watched) }
     }
 }

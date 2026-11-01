@@ -7,6 +7,7 @@ final class AppRouter {
     enum AppTab: Hashable {
         case watching
         case calendar
+        case watchlist
         case watched
         case search
     }

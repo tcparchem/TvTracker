@@ -52,8 +52,8 @@ struct NotificationPlannerTests {
                 $0.reminderHour = 17; $0.reminderMinute = 30
             }.first)
 
-        #expect(notification.fireComponents.hour == 17)
-        #expect(notification.fireComponents.minute == 30)
+        #expect(notification.fireComponents?.hour == 17)
+        #expect(notification.fireComponents?.minute == 30)
     }
 
     @Test func earlyReleasesSayTheyAreAlreadyOut() throws {
@@ -105,5 +105,53 @@ struct NotificationPlannerTests {
 
         #expect(notifications.count == NotificationPlanner.maximumPending)
         #expect(notifications.map(\.id) == (1...60).map { "episode-\($0)" })
+    }
+
+    @Test func finishedShowsOnlyAlertForLaterSeasonPremieres() {
+        let finale = Episode.sample(id: 1, season: 2, number: 8, airstamp: .iso("2026-11-03T02:00:00Z"))
+        let premiere = Episode.sample(id: 2, season: 3, number: 1, airstamp: .iso("2026-11-10T02:00:00Z"))
+        let pilot = Episode.sample(id: 3, season: 1, number: 1, airstamp: .iso("2026-11-12T02:00:00Z"))
+        var watched = source([finale, premiere, pilot])
+        watched.scope = .seasonPremieres
+
+        let notifications = plan([watched])
+
+        #expect(notifications.map(\.id) == ["episode-2"])
+        #expect(normalized(notifications[0].body) == "Season 3 premieres today at 9:00 PM on HBO.")
+        #expect(plan([watched]) { $0.seasonAlertsEnabled = false }.isEmpty)
+        #expect(plan([watched]) { $0.isEnabled = false }.count == 1, "Episode alerts don't control premieres")
+    }
+
+    @Test func premiereWordingForWatchingShowsToo() throws {
+        let streamingPremiere = Episode.sample(
+            season: 2,
+            number: 1,
+            airstamp: .iso("2026-11-06T12:00:00Z"),
+            airdate: "2026-11-06",
+            hasAirtime: false
+        )
+
+        let notification = try #require(plan([source([streamingPremiere], platform: "Apple TV")]).first)
+
+        #expect(notification.body == "Season 2 premieres today on Apple TV.")
+    }
+
+    @Test func newsIsDeliveredRightAway() {
+        func body(_ kind: ShowEvent.Kind) -> PlannedNotification {
+            planner.notification(for: ShowEvent(showID: 7, showName: "Severance", kind: kind))
+        }
+
+        let dated = body(.newSeason(number: 3, premiereDate: "2027-03-05"))
+        #expect(dated.title == "Severance")
+        #expect(dated.body == "Season 3 is coming March 5, 2027.")
+        #expect(dated.fireComponents == nil)
+        #expect(dated.id == "season-7-3-announced")
+        #expect(!dated.id.hasPrefix(PlannedNotification.identifierPrefix), "Rescheduling must not remove news")
+
+        #expect(body(.newSeason(number: 3, premiereDate: nil)).body == "Renewed for season 3.")
+        #expect(
+            body(.premiereScheduled(season: 3, premiereDate: "2027-01-10")).body
+                == "Season 3 premieres January 10, 2027.")
+        #expect(body(.renewed).body == "Renewed! More episodes are on the way.")
     }
 }

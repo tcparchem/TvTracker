@@ -16,6 +16,9 @@ struct RootView: View {
             Tab("Calendar", systemImage: "calendar", value: .calendar) {
                 CalendarView(findShows: findShows)
             }
+            Tab("Watchlist", systemImage: "bookmark", value: .watchlist) {
+                WatchlistView(findShows: findShows)
+            }
             Tab("Watched", systemImage: "checkmark.circle", value: .watched) {
                 WatchedView(findShows: findShows)
             }

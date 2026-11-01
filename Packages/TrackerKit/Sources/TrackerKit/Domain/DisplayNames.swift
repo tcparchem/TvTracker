@@ -15,8 +15,25 @@ extension RunStatus {
 extension WatchStatus {
     public var localizedName: String {
         switch self {
+        case .wantToWatch: String(localized: "Watchlist", bundle: .module)
         case .watching: String(localized: "Watching", bundle: .module)
         case .watched: String(localized: "Watched", bundle: .module)
         }
+    }
+}
+
+extension SeasonSummary {
+    /// "Season 3", or the season's own name when it has no number.
+    public var title: String {
+        if let number { return String(localized: "Season \(number)", bundle: .module) }
+        if let name, !name.isEmpty { return name }
+        return String(localized: "Specials", bundle: .module)
+    }
+}
+
+extension GuideEpisode {
+    /// "E5", or "Special" for episodes without a number.
+    public var shortCode: String {
+        number.map { "E\($0)" } ?? String(localized: "Special", bundle: .module)
     }
 }

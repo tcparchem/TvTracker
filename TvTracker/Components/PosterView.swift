@@ -4,6 +4,8 @@ import SwiftUI
 struct PosterView: View {
     let url: URL?
     var width: CGFloat
+    /// A smaller image to show until `url` loads, usually one that's already cached.
+    var placeholderURL: URL? = nil
 
     private var height: CGFloat { (width * 1.5).rounded() }
     private var cornerRadius: CGFloat { max(6, width * 0.1) }
@@ -16,7 +18,15 @@ struct PosterView: View {
                     .resizable()
                     .scaledToFill()
             default:
-                placeholder
+                if let placeholderURL, placeholderURL != url {
+                    AsyncImage(url: placeholderURL) { image in
+                        image.resizable().scaledToFill()
+                    } placeholder: {
+                        placeholder
+                    }
+                } else {
+                    placeholder
+                }
             }
         }
         .frame(width: width, height: height)
