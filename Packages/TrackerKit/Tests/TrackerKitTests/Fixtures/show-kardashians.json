@@ -1,0 +1,120 @@
+{
+    "id": 59888,
+    "url": "https://www.tvmaze.com/shows/59888/the-kardashians",
+    "name": "The Kardashians",
+    "type": "Reality",
+    "language": "English",
+    "genres": [
+        "Drama",
+        "Family"
+    ],
+    "status": "Running",
+    "runtime": null,
+    "averageRuntime": 47,
+    "premiered": "2022-04-14",
+    "ended": null,
+    "officialSite": "https://www.hulu.com/series/the-kardashians",
+    "schedule": {
+        "time": "",
+        "days": [
+            "Thursday"
+        ]
+    },
+    "rating": {
+        "average": 3.1
+    },
+    "weight": 98,
+    "network": null,
+    "webChannel": {
+        "id": 2,
+        "name": "Hulu",
+        "country": {
+            "name": "United States",
+            "code": "US",
+            "timezone": "America/New_York"
+        },
+        "officialSite": "https://www.hulu.com/"
+    },
+    "dvdCountry": null,
+    "externals": {
+        "tvrage": null,
+        "thetvdb": 414093,
+        "imdb": "tt15791630"
+    },
+    "image": {
+        "medium": "https://static.tvmaze.com/uploads/images/medium_portrait/642/1605813.jpg",
+        "original": "https://static.tvmaze.com/uploads/images/original_untouched/642/1605813.jpg"
+    },
+    "summary": "<p>Just when you think life can't get any faster in the Kardashian-Jenner family, they punch it into overdrive. From the big screen to baby bliss, the family continues to defy expectations in all their endeavors. Cameras roll as Kourtney, Kim, Khlo\u00e9, Kendall, and Kylie navigate contentious sister dynamics, all under the watchful eye of everyone's favorite matriarch, Kris.</p>",
+    "updated": 1793252171,
+    "_links": {
+        "self": {
+            "href": "https://api.tvmaze.com/shows/59888"
+        },
+        "previousepisode": {
+            "href": "https://api.tvmaze.com/episodes/3768854",
+            "name": "Not a Cheater, Not a Liar"
+        },
+        "nextepisode": {
+            "href": "https://api.tvmaze.com/episodes/3768855",
+            "name": "Don't Try This at Home"
+        }
+    },
+    "_embedded": {
+        "nextepisode": {
+            "id": 3768855,
+            "url": "https://www.tvmaze.com/episodes/3768855/the-kardashians-8x05-dont-try-this-at-home",
+            "name": "Don't Try This at Home",
+            "season": 8,
+            "number": 5,
+            "type": "regular",
+            "airdate": "2026-11-05",
+            "airtime": "",
+            "airstamp": "2026-11-05T17:00:00+00:00",
+            "runtime": null,
+            "rating": {
+                "average": null
+            },
+            "image": null,
+            "summary": "<p>Kim, Kris, and Khlo\u00e9 bond with Kim's co-stars during a trip to Palm Springs before Kim faces her health struggles. Meanwhile, Kourtney continues navigating life with her blended family while overseeing her home construction project.</p>",
+            "_links": {
+                "self": {
+                    "href": "https://api.tvmaze.com/episodes/3768855"
+                },
+                "show": {
+                    "href": "https://api.tvmaze.com/shows/59888",
+                    "name": "The Kardashians"
+                }
+            }
+        },
+        "previousepisode": {
+            "id": 3768854,
+            "url": "https://www.tvmaze.com/episodes/3768854/the-kardashians-8x04-not-a-cheater-not-a-liar",
+            "name": "Not a Cheater, Not a Liar",
+            "season": 8,
+            "number": 4,
+            "type": "regular",
+            "airdate": "2026-10-29",
+            "airtime": "",
+            "airstamp": "2026-10-29T16:00:00+00:00",
+            "runtime": null,
+            "rating": {
+                "average": null
+            },
+            "image": {
+                "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/648/1621172.jpg",
+                "original": "https://static.tvmaze.com/uploads/images/original_untouched/648/1621172.jpg"
+            },
+            "summary": "<p>Kim, Khlo\u00e9 and Kendall juggle busy work projects alongside a health issue, a trip to Vegas, a new snack line and the potential for romance. In Palm Springs, Kourtney and three generations of the Barker family gather to watch Landon.</p>",
+            "_links": {
+                "self": {
+                    "href": "https://api.tvmaze.com/episodes/3768854"
+                },
+                "show": {
+                    "href": "https://api.tvmaze.com/shows/59888",
+                    "name": "The Kardashians"
+                }
+            }
+        }
+    }
+}

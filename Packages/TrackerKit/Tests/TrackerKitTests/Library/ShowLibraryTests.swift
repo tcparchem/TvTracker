@@ -1,0 +1,206 @@
+import Foundation
+import SwiftData
+import Testing
+
+@testable import TrackerKit
+
+@MainActor
+@Suite("Show library")
+struct ShowLibraryTests {
+    private let container: ModelContainer
+    private let catalog: StubCatalog
+    private let library: ShowLibrary
+    private let now = Date.iso("2026-11-01T12:00:00Z")
+
+    init() throws {
+        container = try TrackerStore.makeContainer(inMemory: true)
+        catalog = StubCatalog()
+        let now = now
+        library = ShowLibrary(modelContext: container.mainContext, catalog: catalog, now: { now })
+    }
+
+    private func allShows() throws -> [TrackedShow] {
+        try container.mainContext.fetch(FetchDescriptor<TrackedShow>(sortBy: [SortDescriptor(\.showID)]))
+    }
+
+    @Test func trackingAShowFetchesItsEpisodes() async throws {
+        let next = Episode.sample(id: 10, airstamp: now.addingTimeInterval(86400))
+        catalog.setShow(.sample(id: 1, nextEpisode: next))
+
+        let show = await library.track(.sample(id: 1), as: .watching)
+
+        #expect(show.watchStatus == .watching)
+        #expect(show.addedAt == now)
+        #expect(show.nextEpisode == next)
+        #expect(show.nextAirstamp == next.airstamp)
+        #expect(show.lastRefreshedAt == now)
+        #expect(try allShows().count == 1)
+    }
+
+    @Test func trackingKeepsTheShowWhenTheCatalogFails() async throws {
+        catalog.setFailure(.offline, for: 1)
+
+        let show = await library.track(.sample(id: 1, name: "Offline Show"), as: .watched)
+
+        #expect(show.name == "Offline Show")
+        #expect(show.watchStatus == .watched)
+        #expect(show.lastRefreshedAt == nil)
+        #expect(try allShows().map(\.showID) == [1])
+    }
+
+    @Test func trackingAnExistingShowOnlyUpdatesItsStatus() async throws {
+        catalog.setShow(.sample(id: 1))
+        await library.track(.sample(id: 1), as: .watching)
+
+        await library.track(.sample(id: 1), as: .watched)
+
+        #expect(try allShows().count == 1)
+        #expect(library.trackedShow(id: 1)?.watchStatus == .watched)
+        #expect(catalog.requestedIDs == [1])
+    }
+
+    @Test func settingStatusRecordsWhenItChanged() async throws {
+        catalog.setShow(.sample(id: 1))
+        var currentDate = now
+        let library = ShowLibrary(modelContext: container.mainContext, catalog: catalog, now: { currentDate })
+        let show = await library.track(.sample(id: 1), as: .watching)
+
+        currentDate = now.addingTimeInterval(60)
+        library.setStatus(.watched, for: show)
+        #expect(show.watchStatus == .watched)
+        #expect(show.statusChangedAt == currentDate)
+
+        currentDate = now.addingTimeInterval(120)
+        library.setStatus(.watched, for: show)
+        #expect(show.statusChangedAt == now.addingTimeInterval(60), "Unchanged status keeps its date")
+    }
+
+    @Test func customPlatformOverridesTheCatalog() async throws {
+        catalog.setShow(.sample(id: 1, platform: Platform(name: "FX", kind: .network)))
+        let show = await library.track(.sample(id: 1), as: .watching)
+
+        library.setCustomPlatformName("  Hulu ", for: show)
+        #expect(show.displayPlatformName == "Hulu")
+        #expect(show.catalogPlatform == Platform(name: "FX", kind: .network))
+
+        library.setCustomPlatformName("   ", for: show)
+        #expect(show.customPlatformName == nil)
+        #expect(show.displayPlatformName == "FX")
+    }
+
+    @Test func refreshKeepsUserData() async throws {
+        catalog.setShow(.sample(id: 1))
+        let show = await library.track(.sample(id: 1), as: .watched)
+        library.setCustomPlatformName("Plex", for: show)
+
+        catalog.setShow(.sample(id: 1, name: "Renamed"))
+        try await library.refresh(show)
+
+        #expect(show.name == "Renamed")
+        #expect(show.customPlatformName == "Plex")
+        #expect(show.watchStatus == .watched)
+    }
+
+    @Test func removingAShowDeletesIt() async throws {
+        catalog.setShow(.sample(id: 1))
+        let show = await library.track(.sample(id: 1), as: .watching)
+
+        library.remove(show)
+
+        #expect(try allShows().isEmpty)
+        #expect(library.trackedShow(id: 1) == nil)
+    }
+
+    @Test func refreshOnlyFetchesStaleShows() async throws {
+        for id in 1...3 { catalog.setShow(.sample(id: id)) }
+        var currentDate = now
+        let library = ShowLibrary(modelContext: container.mainContext, catalog: catalog, now: { currentDate })
+        for id in 1...3 { await library.track(.sample(id: id), as: .watching) }
+        // Show 2 was refreshed long ago; the others are fresh.
+        try #require(library.trackedShow(id: 2)).lastRefreshedAt = now.addingTimeInterval(-7 * 3600)
+        currentDate = now.addingTimeInterval(60)
+
+        await library.refreshShows()
+
+        #expect(catalog.requestedIDs == [1, 2, 3, 2])
+        #expect(library.trackedShow(id: 2)?.lastRefreshedAt == currentDate)
+        #expect(library.lastRefreshError == nil)
+        #expect(!library.isRefreshing)
+    }
+
+    @Test func forcedRefreshFetchesEverything() async throws {
+        for id in 1...3 { catalog.setShow(.sample(id: id)) }
+        for id in 1...3 { await library.track(.sample(id: id), as: .watching) }
+
+        await library.refreshShows(force: true)
+
+        #expect(catalog.requestedIDs.sorted() == [1, 1, 2, 2, 3, 3])
+    }
+
+    @Test func refreshLimitsConcurrentRequests() async throws {
+        let catalog = StubCatalog(delay: .milliseconds(20))
+        for id in 1...10 { catalog.setShow(.sample(id: id)) }
+        let library = ShowLibrary(
+            modelContext: container.mainContext,
+            catalog: catalog,
+            maxConcurrentRequests: 3,
+            now: { .now }
+        )
+        for id in 1...10 {
+            container.mainContext.insert(TrackedShow(details: .sample(id: id), status: .watching, addedAt: now))
+        }
+
+        await library.refreshShows()
+
+        #expect(Set(catalog.requestedIDs) == Set(1...10))
+        #expect(catalog.maxInFlight <= 3)
+        #expect(try allShows().allSatisfy { $0.lastRefreshedAt != nil })
+    }
+
+    @Test func refreshReportsFailuresAndUpdatesTheRest() async throws {
+        catalog.setShow(.sample(id: 1, name: "Updated"))
+        catalog.setFailure(.server(statusCode: 500), for: 2)
+        container.mainContext.insert(TrackedShow(details: .sample(id: 1), status: .watching, addedAt: now))
+        container.mainContext.insert(TrackedShow(details: .sample(id: 2), status: .watching, addedAt: now))
+
+        await library.refreshShows()
+
+        #expect(library.lastRefreshError == .server(statusCode: 500))
+        #expect(library.trackedShow(id: 1)?.name == "Updated")
+        #expect(library.trackedShow(id: 2)?.lastRefreshedAt == nil)
+    }
+
+    @Test func refreshWithNothingStaleClearsThePreviousError() async throws {
+        catalog.setFailure(.offline, for: 1)
+        container.mainContext.insert(TrackedShow(details: .sample(id: 1), status: .watching, addedAt: now))
+        await library.refreshShows()
+        #expect(library.lastRefreshError == .offline)
+
+        try #require(library.trackedShow(id: 1)).lastRefreshedAt = now
+        await library.refreshShows()
+
+        #expect(library.lastRefreshError == nil)
+    }
+
+    @Test func statusPredicateFiltersShows() async throws {
+        container.mainContext.insert(TrackedShow(details: .sample(id: 1), status: .watching, addedAt: now))
+        container.mainContext.insert(TrackedShow(details: .sample(id: 2), status: .watched, addedAt: now))
+
+        let watched = try container.mainContext.fetch(FetchDescriptor(predicate: TrackedShow.predicate(for: .watched)))
+
+        #expect(watched.map(\.showID) == [2])
+    }
+
+    @Test func episodesPersistAcrossContexts() async throws {
+        let container = try TrackerStore.makeContainer(inMemory: true)
+        let next = Episode.sample(id: 42, season: 3, number: 9, airstamp: now, airdate: "2026-11-01", hasAirtime: false)
+        let context = ModelContext(container)
+        context.insert(TrackedShow(details: .sample(id: 1, nextEpisode: next), status: .watching, addedAt: now))
+        try context.save()
+
+        let fetched = try ModelContext(container).fetch(FetchDescriptor<TrackedShow>())
+
+        #expect(fetched.first?.nextEpisode == next)
+        #expect(fetched.first?.airingSlot == ShowDetails.sample().airingSlot)
+    }
+}

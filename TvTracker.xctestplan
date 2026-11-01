@@ -1,0 +1,50 @@
+{
+  "configurations" : [
+    {
+      "id" : "5C0A3F0E-6D8B-4C61-9E4A-2B7F1D9A0C11",
+      "name" : "Default",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "codeCoverage" : {
+      "targets" : [
+        {
+          "containerPath" : "container:TvTracker.xcodeproj",
+          "identifier" : "A10000000000000000000010",
+          "name" : "TvTracker"
+        },
+        {
+          "containerPath" : "container:Packages\/TrackerKit",
+          "identifier" : "TrackerKit",
+          "name" : "TrackerKit"
+        }
+      ]
+    },
+    "targetForVariableExpansion" : {
+      "containerPath" : "container:TvTracker.xcodeproj",
+      "identifier" : "A10000000000000000000010",
+      "name" : "TvTracker"
+    }
+  },
+  "testTargets" : [
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:Packages\/TrackerKit",
+        "identifier" : "TrackerKitTests",
+        "name" : "TrackerKitTests"
+      }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:TvTracker.xcodeproj",
+        "identifier" : "A10000000000000000000011",
+        "name" : "TvTrackerUITests"
+      }
+    }
+  ],
+  "version" : 1
+}

@@ -1,0 +1,122 @@
+[
+    {
+        "score": 1.5981588,
+        "show": {
+            "id": 46562,
+            "url": "https://www.tvmaze.com/shows/46562/the-last-of-us",
+            "name": "The Last of Us",
+            "type": "Scripted",
+            "language": "English",
+            "genres": [
+                "Drama",
+                "Action",
+                "Horror"
+            ],
+            "status": "Running",
+            "runtime": null,
+            "averageRuntime": 61,
+            "premiered": "2023-01-15",
+            "ended": null,
+            "officialSite": "https://www.hbo.com/the-last-of-us",
+            "schedule": {
+                "time": "21:00",
+                "days": [
+                    "Sunday"
+                ]
+            },
+            "rating": {
+                "average": 7.9
+            },
+            "weight": 100,
+            "network": {
+                "id": 8,
+                "name": "HBO",
+                "country": {
+                    "name": "United States",
+                    "code": "US",
+                    "timezone": "America/New_York"
+                },
+                "officialSite": "https://www.hbo.com/"
+            },
+            "webChannel": null,
+            "dvdCountry": {
+                "name": "United States",
+                "code": "US",
+                "timezone": "America/New_York"
+            },
+            "externals": {
+                "tvrage": null,
+                "thetvdb": 392256,
+                "imdb": "tt3581920"
+            },
+            "image": {
+                "medium": "https://static.tvmaze.com/uploads/images/medium_portrait/563/1409008.jpg",
+                "original": "https://static.tvmaze.com/uploads/images/original_untouched/563/1409008.jpg"
+            },
+            "summary": "<p>After a global pandemic destroys civilization, a hardened survivor takes charge of a 14-year-old girl who may be humanity's last hope.</p>",
+            "updated": 1756335044,
+            "_links": {
+                "self": {
+                    "href": "https://api.tvmaze.com/shows/46562"
+                },
+                "previousepisode": {
+                    "href": "https://api.tvmaze.com/episodes/3153912",
+                    "name": "Convergence"
+                }
+            }
+        }
+    },
+    {
+        "score": 1.2581351,
+        "show": {
+            "id": 84452,
+            "url": "https://www.tvmaze.com/shows/84452/making-of-the-last-of-us",
+            "name": "Making of: The Last of Us",
+            "type": "Documentary",
+            "language": "English",
+            "genres": [],
+            "status": "Running",
+            "runtime": null,
+            "averageRuntime": 13,
+            "premiered": "2023-03-12",
+            "ended": null,
+            "officialSite": "https://play.max.com/show/34098d9e-9bf0-41ac-ad7c-e7549dcb3914",
+            "schedule": {
+                "time": "",
+                "days": []
+            },
+            "rating": {
+                "average": null
+            },
+            "weight": 25,
+            "network": null,
+            "webChannel": {
+                "id": 329,
+                "name": "HBO Max",
+                "country": null,
+                "officialSite": "https://www.hbomax.com"
+            },
+            "dvdCountry": null,
+            "externals": {
+                "tvrage": null,
+                "thetvdb": null,
+                "imdb": null
+            },
+            "image": {
+                "medium": "https://static.tvmaze.com/uploads/images/medium_portrait/567/1417735.jpg",
+                "original": "https://static.tvmaze.com/uploads/images/original_untouched/567/1417735.jpg"
+            },
+            "summary": "<p>Featuring extensive interviews with the cast and crew, this all-access documentary gives a rare glimpse into the daunting behind-the-scenes efforts that went into the production of the HBO Original smash hit series The Last of Us.</p>",
+            "updated": 1760707024,
+            "_links": {
+                "self": {
+                    "href": "https://api.tvmaze.com/shows/84452"
+                },
+                "previousepisode": {
+                    "href": "https://api.tvmaze.com/episodes/3400057",
+                    "name": "Episode 7"
+                }
+            }
+        }
+    }
+]

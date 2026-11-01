@@ -1,0 +1,106 @@
+import Foundation
+import SwiftData
+
+/// The first version of the on-device store. Add a `SchemaV2` and a migration stage in
+/// `TrackerMigrationPlan` before changing any stored property.
+public enum SchemaV1: VersionedSchema {
+    public static var versionIdentifier: Schema.Version { Schema.Version(1, 0, 0) }
+
+    public static var models: [any PersistentModel.Type] { [TrackedShow.self] }
+
+    @Model
+    public final class TrackedShow {
+        /// The TVmaze identifier of the show.
+        @Attribute(.unique) public private(set) var showID: Int
+        public var name: String
+        private var watchStatusRawValue: String
+        public private(set) var statusChangedAt: Date
+        public private(set) var addedAt: Date
+
+        public var platformName: String?
+        private var platformKindRawValue: String?
+        /// A platform chosen by the user, which takes precedence over the catalog's.
+        public var customPlatformName: String?
+
+        private var runStatusRawValue: String
+        public var premieredYear: Int?
+        public var genres: [String]
+        public var summary: String?
+        public var posterURL: URL?
+        public var thumbnailURL: URL?
+        public var webURL: URL?
+        public var airingSlot: AiringSlot?
+        public var nextEpisode: Episode?
+        public var previousEpisode: Episode?
+        /// Mirrors `nextEpisode?.airstamp` so it can be sorted on in a fetch.
+        public private(set) var nextAirstamp: Date?
+        /// When the catalog last confirmed this show's details, or `nil` if it never has.
+        public var lastRefreshedAt: Date?
+
+        public init(details: ShowDetails, status: WatchStatus, addedAt: Date) {
+            showID = details.id
+            name = details.name
+            watchStatusRawValue = status.rawValue
+            statusChangedAt = addedAt
+            self.addedAt = addedAt
+            runStatusRawValue = details.runStatus.rawValue
+            genres = details.genres
+            apply(details)
+        }
+
+        public var watchStatus: WatchStatus {
+            WatchStatus(rawValue: watchStatusRawValue) ?? .watching
+        }
+
+        public func setWatchStatus(_ status: WatchStatus, at date: Date) {
+            guard status != watchStatus else { return }
+            watchStatusRawValue = status.rawValue
+            statusChangedAt = date
+        }
+
+        public var runStatus: RunStatus {
+            RunStatus(rawValue: runStatusRawValue) ?? .unknown
+        }
+
+        /// The platform the catalog reports, ignoring any custom platform.
+        public var catalogPlatform: Platform? {
+            guard let platformName else { return nil }
+            let kind = platformKindRawValue.flatMap(Platform.Kind.init(rawValue:)) ?? .network
+            return Platform(name: platformName, kind: kind)
+        }
+
+        /// The name of the platform to show to the user.
+        public var displayPlatformName: String? {
+            let custom = customPlatformName?.trimmingCharacters(in: .whitespacesAndNewlines)
+            if let custom, !custom.isEmpty { return custom }
+            return platformName
+        }
+
+        /// Updates catalog-provided fields while keeping the user's own data intact.
+        public func apply(_ details: ShowDetails) {
+            precondition(details.id == showID, "Applying details for a different show")
+            name = details.name
+            platformName = details.platform?.name
+            platformKindRawValue = details.platform?.kind.rawValue
+            runStatusRawValue = details.runStatus.rawValue
+            premieredYear = details.premieredYear
+            genres = details.genres
+            summary = details.summary
+            posterURL = details.posterURL
+            thumbnailURL = details.thumbnailURL
+            webURL = details.webURL
+            airingSlot = details.airingSlot
+            nextEpisode = details.nextEpisode
+            previousEpisode = details.previousEpisode
+            nextAirstamp = details.nextEpisode?.airstamp
+        }
+
+        /// A predicate matching shows with the given status, for use in `@Query`.
+        public static func predicate(for status: WatchStatus) -> Predicate<TrackedShow> {
+            let rawValue = status.rawValue
+            return #Predicate { $0.watchStatusRawValue == rawValue }
+        }
+    }
+}
+
+public typealias TrackedShow = SchemaV1.TrackedShow

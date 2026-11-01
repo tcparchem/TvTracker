@@ -1,0 +1,47 @@
+import SwiftUI
+
+/// Show artwork in a 2:3 frame, with a neutral placeholder while loading or when there's none.
+struct PosterView: View {
+    let url: URL?
+    var width: CGFloat
+
+    private var height: CGFloat { (width * 1.5).rounded() }
+    private var cornerRadius: CGFloat { max(6, width * 0.1) }
+
+    var body: some View {
+        AsyncImage(url: url, transaction: Transaction(animation: .easeOut(duration: 0.2))) { phase in
+            switch phase {
+            case .success(let image):
+                image
+                    .resizable()
+                    .scaledToFill()
+            default:
+                placeholder
+            }
+        }
+        .frame(width: width, height: height)
+        .clipShape(.rect(cornerRadius: cornerRadius))
+        .overlay {
+            RoundedRectangle(cornerRadius: cornerRadius)
+                .strokeBorder(.primary.opacity(0.08), lineWidth: 0.5)
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var placeholder: some View {
+        Rectangle()
+            .fill(.fill.tertiary)
+            .overlay {
+                Image(systemName: "tv")
+                    .font(.system(size: width * 0.32, weight: .light))
+                    .foregroundStyle(.tertiary)
+            }
+    }
+}
+
+#Preview {
+    HStack {
+        PosterView(url: nil, width: 44)
+        PosterView(url: nil, width: 110)
+    }
+}
