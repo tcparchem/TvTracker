@@ -1,0 +1,142 @@
+# Development
+
+This document gives the procedures to change TV Tracker.
+For the structure of the code, refer to [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Prepare the environment
+
+1. Install Xcode 27.2 or later.
+2. Install the iOS 27.2 simulator runtime:
+
+   ```bash
+   xcodebuild -downloadPlatform iOS
+   ```
+
+3. Run the unit tests to make sure that the toolchain works:
+
+   ```bash
+   make test-unit
+   ```
+
+NOTE: The `Makefile` sets `DEVELOPER_DIR` to `/Applications/Xcode.app/Contents/Developer`. Thus, the commands work also when `xcode-select` points to the Command Line Tools.
+
+## Test layers
+
+| Layer | Location | Framework | Command |
+| --- | --- | --- | --- |
+| Unit tests | `Packages/TrackerKit/Tests/TrackerKitTests` | Swift Testing | `make test-unit` |
+| UI tests | `TvTrackerUITests/TvTrackerUITests.swift` | XCUIAutomation | `make test-ui` |
+| Screenshot tour | `TvTrackerUITests/ScreenshotTour.swift` | XCUIAutomation | `make test-ui` |
+| All tests | `TvTracker.xctestplan` | Both | `make test` |
+
+Rules for tests:
+
+- Put all logic in `TrackerKit`, so that a unit test can examine it.
+- Do not use the network in tests. Use `MockHTTPClient`, `StubCatalog`, or `SampleCatalog`.
+- Use saved TVmaze responses in `Tests/TrackerKitTests/Fixtures` for decoder tests.
+- Give a fixed `now` and a fixed `Calendar` to the type that you test. Do not use the device clock or the device time zone.
+- Use `TrackerStore.makeContainer(inMemory: true)` for SwiftData tests.
+- Use `InMemoryNotificationCenter` for notification tests.
+
+## Add a field from TVmaze
+
+Use this procedure when the app must show more data from the API.
+
+1. Find the field in the [TVmaze API documentation](https://www.tvmaze.com/api).
+2. Add the field as an optional property to the DTO in `Networking/TVMaze/TVMazeDTOs.swift`.
+3. Add the field to the domain type, for example `ShowDetails`.
+4. Map the field in `Networking/TVMaze/TVMazeMapping.swift`.
+5. If the app must store the field, do the procedure in [Change the stored data](#change-the-stored-data).
+6. Save a new API response in `Fixtures` if the current fixtures do not have the field.
+7. Add a test to `TVMazeMappingTests`.
+
+## Change the stored data
+
+Use this procedure for each change to a stored property of `TrackedShow`.
+A change to a stored property without a new schema version can stop the app at launch.
+
+1. Copy `Persistence/SchemaV3.swift` to `Persistence/SchemaV4.swift`.
+2. In `SchemaV4.swift`, change the enum name to `SchemaV4` and the version to `Schema.Version(4, 0, 0)`.
+3. Make your change to `SchemaV4.TrackedShow`. Give each new property a default value or make it optional.
+4. Change `public typealias TrackedShow` to `SchemaV4.TrackedShow`.
+5. Freeze `SchemaV3`. Remove all methods and computed properties. Keep each stored property with the same name, type, attributes, and default value.
+6. In `TrackerStore.swift`, add `SchemaV4.self` to `schemas`.
+7. Add a `migrateV3toV4` stage to `stages`. If the new data comes from TVmaze, set `lastRefreshedAt` to `nil` in `didMigrate`.
+8. Change `currentSchema` to `SchemaV4`.
+9. Add a test to `MigrationTests` that saves a `SchemaV3` store on disk and opens it with `TrackerStore.makeContainer(url:)`.
+
+WARNING: Do not change the fields of `Episode` or `AiringSlot`. All schema versions store these types. Make a new type instead.
+
+## Add a screen or a tab
+
+1. Make a folder in `TvTracker/Features` for the screen.
+2. Put the logic in `TrackerKit` as a value type or an `@Observable` class.
+3. Read stored shows with `@Query`. Use `TrackedShow.predicate(for:)` to filter by status.
+4. Make all changes to shows through `ShowLibrary`. Do not change a `TrackedShow` directly in a view.
+5. For a new tab, add a case to `AppRouter.AppTab` and a `Tab` to `RootView`.
+6. Add `.settingsToolbarItem()` to the navigation content of each top-level tab.
+7. Add a `#Preview` with the `.sampleLibrary` trait.
+8. Add an `accessibilityIdentifier` to each control that a UI test must find.
+9. Add a UI test and a step in `ScreenshotTour`.
+
+## Add a notification type
+
+1. Decide if the alert has a time in the future or if the app sends it immediately.
+2. For a scheduled alert, add the rule to `NotificationPlanner.plan(for:preferences:now:)`. Use the `episode-` identifier prefix.
+3. For an immediate alert, make a `PlannedNotification` with `fireComponents: nil`. Use an identifier that does not start with `episode-`.
+4. Put the alert text in `NotificationPlanner`. Use `String(localized:bundle:locale:)` with `bundle: .module`.
+5. If the user must be able to turn the alert off, do the procedure in [Add a user setting](#add-a-user-setting).
+6. Add tests to `NotificationPlannerTests` and `EpisodeNotificationsTests`.
+
+## Add a user setting
+
+1. Add a property with a default value to `NotificationPreferences`, or to a new `Codable` struct.
+2. Decode the property with `decodeIfPresent` and the default value. This keeps the values that older versions saved.
+3. Add the control to `SettingsView`.
+4. If the setting changes alerts, `PreferencesStore.onChange` already calls `setNeedsReschedule()`.
+5. Add a test that decodes JSON from an older version.
+
+## Add a data source
+
+1. Make a type that conforms to `ShowCatalog`.
+2. Map all errors to `CatalogError`.
+3. Give the type an `HTTPClient` parameter, so that tests can use `MockHTTPClient`.
+4. Change `AppDependencies.makeForLaunch()` to use the new type.
+5. If the source must have an API key, do not put the key in the repository. Ask the owner how to supply the key.
+
+## Examine UI changes
+
+Do these steps for each visual change:
+
+1. Run the screenshot tour in light mode:
+
+   ```bash
+   xcrun simctl ui booted appearance light
+   make test-ui
+   ```
+
+2. Export the screenshots:
+
+   ```bash
+   xcrun xcresulttool export attachments --path <result bundle> --output-path screenshots
+   ```
+
+3. Examine each screenshot. Look for clipped text, bad alignment, and low contrast.
+4. Do steps 1 to 3 again in dark mode (`appearance dark`).
+
+## Before a commit
+
+1. Run `make format`.
+2. Run `make lint`. Make sure that it shows no errors.
+3. Run `make test`. Make sure that all tests pass.
+4. Make sure that the build has no warnings.
+
+## Problems and remedies
+
+| Problem | Cause | Remedy |
+| --- | --- | --- |
+| `tool 'xcodebuild' requires Xcode` | `xcode-select` points to the Command Line Tools | Use the `Makefile`, or run `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer` |
+| Simulator is in the `Shutdown` state | `xcodebuild test` stopped the simulator | Run `xcrun simctl boot <device>` |
+| UI test cannot find a tab button | The tab bar collapsed after a scroll | Use the `selectTab(_:_:)` helper |
+| UI test cannot find a list row | The list loads only the rows near the screen | Use the `scroll(_:toReveal:)` helper |
+| UI test types into the keyboard instead of a tab | The keyboard covers the tab bar | Dismiss the keyboard first |
