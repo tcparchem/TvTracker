@@ -19,6 +19,7 @@ Obey all rules. If a rule and a request do not agree, ask the owner.
 | Lint | `make lint` |
 | Format | `make format` |
 | Build | `make build` |
+| Release build | `make build-release` |
 
 The default simulator is iPhone 18 Pro with iOS 27.2. To use a different simulator, set `SIMULATOR`, for example `make test SIMULATOR="iPhone 18 Pro Max"`.
 
@@ -32,6 +33,7 @@ The default simulator is iPhone 18 Pro with iOS 27.2. To use a different simulat
 - Use Swift 6 strict concurrency. Do not add `@unchecked Sendable` or `nonisolated(unsafe)`.
 - Use `@Observable` for state objects. Do not use `ObservableObject`.
 - Use `String(localized:)` for all user-visible text. In `TrackerKit`, add `bundle: .module`.
+- Put developer tools inside `#if DEBUG`. Run `make build-release` after each change to debug-only code.
 
 ## Data rules
 

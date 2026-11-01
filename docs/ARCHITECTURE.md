@@ -56,11 +56,13 @@ All `TrackerKit` modules use the `Domain` types. The diagram does not show these
 | --- | --- | --- |
 | `TvTracker/App` | Start the app, make the object graph, select tabs | `TvTrackerApp`, `AppDependencies`, `AppRouter`, `RootView` |
 | `TvTracker/Features` | One folder for each screen | `WatchingView`, `CalendarView`, `WatchlistView`, `WatchedView`, `SearchView`, `ShowDetailView`, `EpisodeGuideView`, `SettingsView` |
-| `TvTracker/Components` | Views that more than one screen uses | `ShowRow`, `PosterView`, `PlatformBadge` |
+| `TvTracker/Components` | Views that more than one screen uses | `ShowRow`, `PosterView`, `PlatformBadge`, `showStatusActions(for:)` |
+| `TvTracker/Features/Developer` | Developer menu and shake detection (`DEBUG` only) | `DeveloperMenuView`, `NetworkTrafficView`, `developerMenuOnShake()` |
 | `TrackerKit/Domain` | Value types and protocols | `ShowDetails`, `Episode`, `SeasonSummary`, `GuideEpisode`, `WatchStatus`, `ShowCatalog` |
 | `TrackerKit/Networking` | TVmaze HTTP client, wire types, and the map from wire types to domain types | `TVMazeClient`, `HTTPClient`, `TVMaze*` DTOs |
 | `TrackerKit/Persistence` | SwiftData schemas and migration | `SchemaV3.TrackedShow`, `TrackerMigrationPlan`, `TrackerStore` |
-| `TrackerKit/Library` | All changes to tracked shows, refresh, news | `ShowLibrary`, `RefreshPolicy`, `SeasonChangeDetector`, `ShowEvent` |
+| `TrackerKit/Library` | All changes to tracked shows, refresh, news, watch history | `ShowLibrary`, `RefreshPolicy`, `SeasonChangeDetector`, `ShowEvent`, `WatchHistory` |
+| `TrackerKit/Diagnostics` | In-memory log of HTTP requests for the developer menu | `NetworkLog`, `NetworkRecorder`, `NetworkLogEntry` |
 | `TrackerKit/Notifications` | Alert rules, alert text, system center | `EpisodeNotifications`, `NotificationPlanner`, `PreferencesStore`, `NotificationCenterClient` |
 | `TrackerKit/Scheduling` | Release days, calendar math, date text | `ReleaseSchedule`, `EpisodeCalendar`, `ReleaseFormatter` |
 | `TrackerKit/Guide` | Episode guide state | `EpisodeGuide` |
@@ -85,6 +87,8 @@ flowchart LR
     Library -->|"onShowEvents"| Notifs
     Prefs -->|"onChange"| Notifs
 ```
+
+In debug builds, `NetworkRecorder` wraps `URLSession.shared` before `TVMazeClient` uses it. The recorder adds each request to `NetworkLog`. Release builds give `URLSession.shared` directly to `TVMazeClient`.
 
 With the `-ui-testing` launch argument, `AppDependencies.makeSample(seeded:)` gives an in-memory store, `SampleCatalog`, and `InMemoryNotificationCenter`.
 The UI tests use this mode. They do not use the network or show the system permission alert.

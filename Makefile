@@ -7,10 +7,16 @@ DESTINATION := platform=iOS Simulator,name=$(SIMULATOR),OS=27.2
 XCODEBUILD := xcodebuild -project TvTracker.xcodeproj -scheme TvTracker -destination '$(DESTINATION)' -derivedDataPath build/DerivedData
 SOURCES := TvTracker TvTrackerUITests Packages/TrackerKit/Sources Packages/TrackerKit/Tests Packages/TrackerKit/Package.swift
 
-.PHONY: build test test-unit test-ui lint format clean
+.PHONY: build build-release test test-unit test-ui lint format clean
 
 build:
 	$(XCODEBUILD) build
+
+## Builds the Release configuration, which excludes the debug-only developer menu and sample data.
+build-release:
+	xcodebuild -project TvTracker.xcodeproj -scheme TvTracker -configuration Release \
+		-destination 'generic/platform=iOS Simulator' -derivedDataPath build/DerivedDataRelease \
+		CODE_SIGNING_ALLOWED=NO build
 
 ## Runs the whole test plan (unit + UI tests) on the simulator.
 test:

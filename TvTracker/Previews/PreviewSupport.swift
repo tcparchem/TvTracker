@@ -20,4 +20,17 @@
         static var sampleLibrary: Self { .modifier(SampleLibraryPreview(seeded: true)) }
         static var emptyLibrary: Self { .modifier(SampleLibraryPreview(seeded: false)) }
     }
+#else
+    import SwiftUI
+
+    // Previews compile in every configuration but only run in debug builds, where the sample data
+    // exists. These do-nothing versions keep release builds compiling.
+    struct SampleLibraryPreview: PreviewModifier {
+        func body(content: Content, context: Void) -> some View { content }
+    }
+
+    extension PreviewTrait where T == Preview.ViewTraits {
+        static var sampleLibrary: Self { .modifier(SampleLibraryPreview()) }
+        static var emptyLibrary: Self { .modifier(SampleLibraryPreview()) }
+    }
 #endif

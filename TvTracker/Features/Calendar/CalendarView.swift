@@ -144,6 +144,7 @@ struct CalendarView: View {
                 NavigationLink(value: occurrence.item) {
                     CalendarEpisodeRow(show: occurrence.item, episode: occurrence.episode, formatter: formatter)
                 }
+                .showStatusActions(for: occurrence.item)
             }
         } header: {
             if let title { Text(title) }

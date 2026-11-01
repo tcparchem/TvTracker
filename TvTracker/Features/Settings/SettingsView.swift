@@ -48,6 +48,16 @@ struct SettingsView: View {
                     PermissionSection()
                 }
 
+                #if DEBUG
+                    Section("Developer") {
+                        NavigationLink("Developer Menu") {
+                            DeveloperMenuList()
+                                .navigationTitle("Developer")
+                        }
+                        .accessibilityIdentifier("developerMenuLink")
+                    }
+                #endif
+
                 Section {
                     LabeledContent("Version", value: Self.version)
                     Link(destination: URL(string: "https://www.tvmaze.com")!) {

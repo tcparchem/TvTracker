@@ -27,6 +27,7 @@ struct RootView: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        .developerMenuOnShake()
         .task(id: scenePhase) {
             switch scenePhase {
             case .active:

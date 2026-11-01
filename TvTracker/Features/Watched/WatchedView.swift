@@ -2,7 +2,7 @@ import SwiftData
 import SwiftUI
 import TrackerKit
 
-/// Shows the user has finished, most recently finished first.
+/// Shows the user has finished, most recently finished first, optionally for one year.
 struct WatchedView: View {
     var findShows: () -> Void
 
@@ -12,6 +12,8 @@ struct WatchedView: View {
         sort: [SortDescriptor(\TrackedShow.statusChangedAt, order: .reverse)]
     )
     private var shows: [TrackedShow]
+    /// The year to show, by when shows were marked watched; `nil` shows every year.
+    @State private var selectedYear: Int?
 
     var body: some View {
         NavigationStack {
@@ -20,13 +22,21 @@ struct WatchedView: View {
                     ContentUnavailableView {
                         Label("Nothing Watched Yet", systemImage: "checkmark.circle")
                     } description: {
-                        Text("Shows you finish appear here. Swipe right on a show in Watching to mark it watched.")
+                        Text(
+                            "Shows you finish appear here. Touch and hold a show in Watching, then choose Mark as Watched."
+                        )
                     }
                 } else {
                     list
                 }
             }
             .navigationTitle("Watched")
+            .navigationSubtitle(yearSubtitle)
+            .toolbar {
+                if !shows.isEmpty {
+                    ToolbarItem(placement: .topBarTrailing) { yearFilter }
+                }
+            }
             .settingsToolbarItem()
             .navigationDestination(for: TrackedShow.self) { show in
                 ShowDetailView(show: show)
@@ -36,7 +46,9 @@ struct WatchedView: View {
 
     private var list: some View {
         let formatter = ReleaseFormatter()
-        return List(shows) { show in
+        let year = effectiveYear
+        let visibleShows = shows.filter { WatchHistory.date($0.statusChangedAt, isIn: year) }
+        return List(visibleShows) { show in
             NavigationLink(value: show) {
                 if let episode = show.nextEpisode, formatter.schedule.window(for: episode) != .unscheduled {
                     // A finished show that's coming back is worth calling out.
@@ -60,11 +72,44 @@ struct WatchedView: View {
                     library.remove(show)
                 }
             }
+            .showStatusActions(for: show)
         }
-        .animation(.default, value: shows.map(\.showID))
+        .animation(.default, value: visibleShows.map(\.showID))
         .refreshable {
             await library.refreshShows(force: true)
         }
+    }
+
+    private var years: [Int] {
+        WatchHistory.years(of: shows.map(\.statusChangedAt))
+    }
+
+    /// The selected year, or `nil` once no watched show is left in it.
+    private var effectiveYear: Int? {
+        selectedYear.flatMap { years.contains($0) ? $0 : nil }
+    }
+
+    private var yearSubtitle: String {
+        effectiveYear.map { String(localized: "Finished in \(String($0))") } ?? ""
+    }
+
+    private var yearFilter: some View {
+        Menu {
+            Picker("Year", selection: $selectedYear.animation()) {
+                Text("All Years").tag(Int?.none)
+                ForEach(years, id: \.self) { year in
+                    Text(String(year)).tag(Int?.some(year))
+                }
+            }
+        } label: {
+            Label(
+                "Filter by Year",
+                systemImage: effectiveYear == nil
+                    ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill"
+            )
+        }
+        .accessibilityIdentifier("yearFilter")
+        .accessibilityValue(effectiveYear.map { String($0) } ?? String(localized: "All Years"))
     }
 
     private func newEpisodeDate(_ episode: Episode, formatter: ReleaseFormatter) -> String {

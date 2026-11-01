@@ -56,6 +56,24 @@ final class ScreenshotTour: XCTestCase {
         app.tabBars.buttons["Watched"].tap()
         XCTAssertTrue(app.navigationBars["Watched"].waitForExistence(timeout: 5))
         snapshot(app, "8d-watched")
+        app.buttons["yearFilter"].tap()
+        snapshot(app, "8e-watched-year-filter")
+        app.buttons["All Years"].tap()
+
+        app.buttons["settingsButton"].tap()
+        let developerMenu = app.buttons["developerMenuLink"]
+        for _ in 0..<3 where !developerMenu.isHittable { app.collectionViews.firstMatch.swipeUp() }
+        developerMenu.tap()
+        app.buttons["networkTrafficLink"].tap()
+        XCTAssertTrue(app.staticTexts["429"].waitForExistence(timeout: 5))
+        snapshot(app, "8f-network-traffic")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "/search/shows")).firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Response Body"].waitForExistence(timeout: 5))
+        snapshot(app, "8g-network-request")
+        app.navigationBars.buttons["BackButton"].tap()
+        app.navigationBars.buttons["BackButton"].tap()
+        app.navigationBars.buttons["BackButton"].tap()
+        app.buttons["closeSettingsButton"].tap()
 
         app.tabBars.buttons["Search"].tap()
         snapshot(app, "9-search-empty")

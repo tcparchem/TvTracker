@@ -55,6 +55,7 @@ struct WatchlistView: View {
                     library.remove(show)
                 }
             }
+            .showStatusActions(for: show)
         }
         .animation(.default, value: shows.map(\.showID))
         .refreshable {

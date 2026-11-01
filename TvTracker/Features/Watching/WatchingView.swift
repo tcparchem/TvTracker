@@ -55,6 +55,7 @@ struct WatchingView: View {
                                 library.remove(show)
                             }
                         }
+                        .showStatusActions(for: show)
                     }
                 }
             }

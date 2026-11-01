@@ -104,6 +104,16 @@ WARNING: Do not change the fields of `Episode` or `AiringSlot`. All schema versi
 4. Change `AppDependencies.makeForLaunch()` to use the new type.
 5. If the source must have an API key, do not put the key in the repository. Ask the owner how to supply the key.
 
+## Add a developer tool
+
+1. Put the tool code in `TvTracker/Features/Developer`.
+2. Put all of the tool code inside `#if DEBUG`.
+3. Add a link to the tool in `DeveloperMenuList`.
+4. If a view outside the folder calls the tool, give that call a release version that does nothing. Refer to `developerMenuOnShake()`.
+5. Run `make build-release`. Make sure that the build succeeds.
+
+NOTE: SwiftUI compiles `#Preview` blocks in all configurations. A preview can use `.sampleLibrary` because `PreviewSupport.swift` has a release version of it.
+
 ## Examine UI changes
 
 Do these steps for each visual change:
@@ -129,7 +139,8 @@ Do these steps for each visual change:
 1. Run `make format`.
 2. Run `make lint`. Make sure that it shows no errors.
 3. Run `make test`. Make sure that all tests pass.
-4. Make sure that the build has no warnings.
+4. Run `make build-release`. Make sure that the build succeeds.
+5. Make sure that the builds have no warnings.
 
 ## Problems and remedies
 

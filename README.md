@@ -9,7 +9,7 @@ It keeps all of your data on your device.
 - **Watching**: Shows that you watch now. The app puts each show in a group for the release day of its next episode. The groups are **Today**, **Tomorrow**, each day of this week, **Later**, and **No Upcoming Episodes**.
 - **Calendar**: The episodes of your shows in a month view, a week view, or a day view. Each dot on the month grid is one episode. The color of the dot shows the platform.
 - **Watchlist**: Shows that you want to watch later, for example shows that a friend recommends. You can record the name of the friend.
-- **Watched**: Shows that you finished. The app tells you when a finished show has a new episode.
+- **Watched**: Shows that you finished. The app tells you when a finished show has a new episode. Use the filter button to see only the shows that you finished in one year.
 - **Search**: Find a show by its name. Tap **+** to add the show to **Watching**. Touch and hold **+** to add the show to the **Watchlist** or to **Watched**.
 - **Show page**: The next episode, the last episode, and the weekly time slot in your time zone. The page also has links to IMDb and TVmaze, and a platform that you can change.
 - **Episode guide**: All seasons and episodes of a show, with dates, runtimes, and summaries. This includes shows that have ended.
@@ -17,7 +17,20 @@ It keeps all of your data on your device.
 - **New season alerts**: A notification when a show that you watch or watched gets a renewal, a new season, or a premiere date. You also get a notification on the day of the premiere.
 - **Settings**: Tap the gear button to turn alerts on or off and to change the alert time.
 
-Swipe right on a row to move a show to a different list. Swipe left on a row to remove the show.
+To mark a show as watched, touch and hold the show in a list. Then select **Mark as Watched**.
+The same menu moves a show to a different list or removes it.
+You can also swipe right on a row to move the show, or swipe left to remove it.
+
+## Developer menu
+
+Debug builds have a developer menu. Release builds do not have it.
+
+1. Shake the device. In the simulator, select **Device > Shake** (⌃⌘Z).
+2. Alternatively, open **Settings** and select **Developer Menu**.
+3. Select **Network Traffic** to see each request to TVmaze, with its status, time, headers, and body.
+4. Select a request, then tap the copy button to copy it as a `curl` command.
+
+The log stays in memory only. The app deletes it when the app stops. The log does not include poster images.
 
 ## Privacy
 
@@ -67,6 +80,7 @@ They use the Xcode toolchain, also when `xcode-select` points to the Command Lin
 | `make test-unit` | Runs the TrackerKit unit tests on the Mac in a few seconds. |
 | `make test` | Runs all unit tests and UI tests on the iOS simulator. |
 | `make test-ui` | Runs only the UI tests. |
+| `make build-release` | Builds the Release configuration. Use it to make sure that debug-only code does not break the release build. |
 | `make lint` | Examines the source code with `swift-format` in strict mode. |
 | `make format` | Formats the source code. |
 

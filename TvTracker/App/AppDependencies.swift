@@ -14,14 +14,22 @@ final class AppDependencies {
     let preferences: PreferencesStore
     let notifications: EpisodeNotifications
     let router = AppRouter()
+    #if DEBUG
+        /// Every TVmaze request, for the developer menu.
+        let networkLog: NetworkLog
+    #endif
     private var notificationDelegate: NotificationDelegate?
 
     init(
         modelContainer: ModelContainer,
         catalog: any ShowCatalog,
         notificationCenter: any NotificationCenterClient,
-        defaults: UserDefaults
+        defaults: UserDefaults,
+        networkLog: NetworkLog? = nil
     ) {
+        #if DEBUG
+            self.networkLog = networkLog ?? NetworkLog()
+        #endif
         self.modelContainer = modelContainer
         self.catalog = catalog
         library = ShowLibrary(modelContext: modelContainer.mainContext, catalog: catalog)
@@ -47,11 +55,23 @@ final class AppDependencies {
             }
         #endif
         configureImageCache()
+        let networkLog: NetworkLog?
+        let httpClient: any HTTPClient
+        #if DEBUG
+            // Debug builds record each request for the developer menu.
+            let log = NetworkLog()
+            networkLog = log
+            httpClient = NetworkRecorder(wrapping: URLSession.shared, log: log)
+        #else
+            networkLog = nil
+            httpClient = URLSession.shared
+        #endif
         let dependencies = AppDependencies(
             modelContainer: try TrackerStore.makeContainer(),
-            catalog: TVMazeClient(),
+            catalog: TVMazeClient(httpClient: httpClient),
             notificationCenter: SystemNotificationCenter(),
-            defaults: .standard
+            defaults: .standard,
+            networkLog: networkLog
         )
         dependencies.handleNotificationTaps()
         return dependencies
@@ -124,13 +144,15 @@ nonisolated final class NotificationDelegate: NSObject, UNUserNotificationCenter
                 modelContainer: try TrackerStore.makeContainer(inMemory: true),
                 catalog: catalog,
                 notificationCenter: InMemoryNotificationCenter(),
-                defaults: defaults
+                defaults: defaults,
+                networkLog: .sample()
             )
             if seeded {
                 let context = dependencies.modelContainer.mainContext
                 for details in catalog.allShows {
                     let seed = SampleCatalog.seededStatus(forShowID: details.id)
-                    let show = TrackedShow(details: details, status: seed.status, addedAt: .now)
+                    let addedAt = Calendar.current.date(byAdding: .year, value: -seed.yearsAgo, to: .now) ?? .now
+                    let show = TrackedShow(details: details, status: seed.status, addedAt: addedAt)
                     show.recommendedBy = seed.recommendedBy
                     show.lastRefreshedAt = .now
                     context.insert(show)
@@ -151,6 +173,16 @@ extension View {
             .environment(dependencies.router)
             .environment(\.showCatalog, dependencies.catalog)
             .modelContainer(dependencies.modelContainer)
+            .debugEnvironment(dependencies)
+    }
+
+    @ViewBuilder
+    private func debugEnvironment(_ dependencies: AppDependencies) -> some View {
+        #if DEBUG
+            environment(dependencies.networkLog)
+        #else
+            self
+        #endif
     }
 }
 

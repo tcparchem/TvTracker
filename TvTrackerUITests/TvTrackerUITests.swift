@@ -234,6 +234,62 @@ final class TvTrackerUITests: XCTestCase {
         XCTAssertTrue(imdbLink.label.contains("IMDb"), imdbLink.label)
     }
 
+    @MainActor
+    func testTouchAndHoldMarksAShowWatched() throws {
+        let app = launch(seeded: true)
+
+        let signalFire = row(app, "Signal Fire")
+        XCTAssertTrue(signalFire.waitForExistence(timeout: 5))
+        signalFire.press(forDuration: 1)
+        app.buttons["Mark as Watched"].tap()
+
+        XCTAssertTrue(signalFire.waitForNonExistence(timeout: 5))
+        selectTab(app, "Watched")
+        XCTAssertTrue(row(app, "Signal Fire").waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testWatchedShowsCanBeFilteredByYear() throws {
+        let app = launch(seeded: true)
+        let lastYear = String(Calendar.current.component(.year, from: .now) - 1)
+
+        selectTab(app, "Watched")
+        XCTAssertTrue(row(app, "Lantern Street").waitForExistence(timeout: 5))
+        XCTAssertTrue(row(app, "Ember Falls").exists)
+
+        app.buttons["yearFilter"].tap()
+        app.buttons[lastYear].tap()
+        XCTAssertTrue(row(app, "Lantern Street").waitForNonExistence(timeout: 5), "Finished this year")
+        XCTAssertTrue(row(app, "Ember Falls").exists, "Finished last year")
+        XCTAssertTrue(app.staticTexts["Finished in \(lastYear)"].exists)
+
+        app.buttons["yearFilter"].tap()
+        app.buttons["All Years"].tap()
+        XCTAssertTrue(row(app, "Lantern Street").waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testDeveloperMenuShowsNetworkTraffic() throws {
+        let app = launch(seeded: true)
+
+        app.buttons["settingsButton"].tap()
+        let developerMenu = app.buttons["developerMenuLink"]
+        scroll(app, toReveal: developerMenu)
+        developerMenu.tap()
+        app.buttons["networkTrafficLink"].tap()
+
+        let search = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "/search/shows")).firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["429"].exists, "Rate-limited requests stand out")
+        search.tap()
+        XCTAssertTrue(app.staticTexts["Response Body"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["copyCurlButton"].exists)
+
+        app.navigationBars.buttons["BackButton"].tap()
+        app.buttons["clearNetworkLogButton"].tap()
+        XCTAssertTrue(app.staticTexts["No Requests Yet"].waitForExistence(timeout: 5))
+    }
+
     // MARK: - Helpers
 
     @MainActor

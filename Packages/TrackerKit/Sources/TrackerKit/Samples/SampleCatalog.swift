@@ -24,16 +24,20 @@
                 show(1006, "Glass Orchard", "BBC One", .network, daysFromNow: nil, hour: nil, season: 2, number: 8),
                 show(1007, "Lantern Street", "Disney+", .streaming, daysFromNow: 2, hour: 18, season: 1, number: 5),
                 finishedShow(1008, "Copper Coast", "Netflix", seasons: 3),
+                finishedShow(1009, "Ember Falls", "HBO", seasons: 2),
             ]
         }
 
-        /// How the sample library starts out: one finished show, one recommended by a friend and the
-        /// rest being watched.
-        public static func seededStatus(forShowID id: Int) -> (status: WatchStatus, recommendedBy: String?) {
+        /// How the sample library starts out: two shows finished in different years, one recommended
+        /// by a friend, and the rest being watched.
+        public static func seededStatus(
+            forShowID id: Int
+        ) -> (status: WatchStatus, recommendedBy: String?, yearsAgo: Int) {
             switch id {
-            case 1007: (.watched, nil)
-            case 1008: (.wantToWatch, "Sam")
-            default: (.watching, nil)
+            case 1007: (.watched, nil, 0)
+            case 1008: (.wantToWatch, "Sam", 0)
+            case 1009: (.watched, nil, 1)
+            default: (.watching, nil, 0)
             }
         }
 
