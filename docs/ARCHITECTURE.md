@@ -124,7 +124,7 @@ sequenceDiagram
 
 Rules:
 
-- `RefreshPolicy` refreshes a show with the status `watching` after 6 hours. It refreshes other shows after 3 days. It also refreshes a show after its known next episode airs.
+- `RefreshPolicy` refreshes a show with the status `watching` after 6 hours. It refreshes other shows after 1 day. Thus, a renewal alert arrives approximately 1 day after TVmaze updates the show. It also refreshes a show after its known next episode airs.
 - `TVMazeClient` tries again after HTTP 429 with exponential backoff. It obeys the `Retry-After` header.
 - `TVMazeClient` maps all failures to `CatalogError`.
 - A show that has no `lastRefreshedAt` has no baseline. `SeasonChangeDetector` sends no events for it.

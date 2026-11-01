@@ -8,6 +8,24 @@ struct RefreshPolicyTests {
     private let policy = RefreshPolicy(watchingMaxAge: .seconds(3600), watchedMaxAge: .seconds(36000))
     private let now = Date.iso("2026-11-01T12:00:00Z")
 
+    @Test func defaultsCheckWatchingShowsEverySixHoursAndOthersDaily() {
+        let defaults = RefreshPolicy()
+        func needsRefresh(hoursAgo: Double, _ status: WatchStatus) -> Bool {
+            defaults.needsRefresh(
+                lastRefreshedAt: now.addingTimeInterval(-hoursAgo * 3600),
+                nextAirstamp: nil,
+                status: status,
+                now: now
+            )
+        }
+
+        #expect(!needsRefresh(hoursAgo: 5.9, .watching))
+        #expect(needsRefresh(hoursAgo: 6, .watching))
+        #expect(!needsRefresh(hoursAgo: 23.9, .watched))
+        #expect(needsRefresh(hoursAgo: 24, .watched), "Renewal news arrives within about a day")
+        #expect(needsRefresh(hoursAgo: 24, .wantToWatch))
+    }
+
     @Test func neverRefreshedShowNeedsRefresh() {
         #expect(policy.needsRefresh(lastRefreshedAt: nil, nextAirstamp: nil, status: .watched, now: now))
     }

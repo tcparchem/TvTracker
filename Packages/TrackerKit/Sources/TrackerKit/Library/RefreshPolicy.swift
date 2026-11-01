@@ -4,12 +4,13 @@ import Foundation
 public struct RefreshPolicy: Sendable {
     /// Maximum age of data for shows the user is currently watching.
     public var watchingMaxAge: Duration
-    /// Maximum age of data for finished and watchlist shows, which change rarely.
+    /// Maximum age of data for finished and watchlist shows. They change rarely, but a daily check
+    /// means renewal and new season alerts arrive within about a day of the catalog's update.
     public var watchedMaxAge: Duration
 
     public init(
         watchingMaxAge: Duration = .seconds(6 * 60 * 60),
-        watchedMaxAge: Duration = .seconds(3 * 24 * 60 * 60)
+        watchedMaxAge: Duration = .seconds(24 * 60 * 60)
     ) {
         self.watchingMaxAge = watchingMaxAge
         self.watchedMaxAge = watchedMaxAge
