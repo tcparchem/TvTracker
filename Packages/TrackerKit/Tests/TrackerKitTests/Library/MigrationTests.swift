@@ -73,4 +73,42 @@ struct MigrationTests {
         #expect(show.recommendedBy == nil)
         #expect(show.lastRefreshedAt == nil, "Migrated shows refetch to load their seasons")
     }
+
+    @Test func versionThreeStoreMigratesAndFillsInFinishedShows() throws {
+        let directory = URL.temporaryDirectory.appending(path: "MigrationTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "TvTracker.store")
+
+        do {
+            let schema = Schema(versionedSchema: SchemaV3.self)
+            let container = try ModelContainer(
+                for: schema,
+                configurations: ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+            )
+            for (id, status) in [(1, "watched"), (2, "watching")] {
+                let show = SchemaV3.TrackedShow(
+                    showID: id,
+                    name: "Show \(id)",
+                    watchStatusRawValue: status,
+                    addedAt: .now
+                )
+                show.recommendedBy = "Sam"
+                show.lastRefreshedAt = .now
+                container.mainContext.insert(show)
+            }
+            try container.mainContext.save()
+        }
+
+        let container = try TrackerStore.makeContainer(url: url)
+        let shows = try container.mainContext.fetch(
+            FetchDescriptor<TrackedShow>(sortBy: [SortDescriptor(\.showID)])
+        )
+
+        #expect(shows.map(\.showID) == [1, 2])
+        #expect(shows.allSatisfy { $0.recommendedBy == "Sam" && $0.watchedEpisodeIDs.isEmpty })
+        #expect(shows.allSatisfy { $0.lastRefreshedAt == nil }, "Shows refetch to load every episode")
+        #expect(shows[0].marksAiredEpisodesWatchedOnRefresh, "Finished shows get their episodes marked")
+        #expect(!shows[1].marksAiredEpisodesWatchedOnRefresh)
+    }
 }

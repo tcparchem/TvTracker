@@ -44,6 +44,8 @@ struct ShowDetailView: View {
                 .listRowInsets(EdgeInsets())
             }
 
+            ProgressSection(show: show)
+
             let upcomingEpisode = show.nextEpisode.flatMap { episode in
                 formatter.schedule.window(for: episode) == .unscheduled ? nil : episode
             }

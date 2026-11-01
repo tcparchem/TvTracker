@@ -1,5 +1,6 @@
 #if DEBUG
     import Foundation
+    import SwiftData
 
     /// An offline catalog of made-up shows for SwiftUI previews and UI tests.
     ///
@@ -28,16 +29,41 @@
             ]
         }
 
-        /// How the sample library starts out: two shows finished in different years, one recommended
-        /// by a friend, and the rest being watched.
-        public static func seededStatus(
+        /// Fills `context` with every sample show: two finished in different years, one recommended
+        /// by a friend, and the rest being watched, some part way through.
+        @MainActor
+        public func seedLibrary(in context: ModelContext) throws {
+            for details in allShows {
+                let seed = Self.seed(forShowID: details.id)
+                let addedAt = calendar.date(byAdding: .year, value: -seed.yearsAgo, to: referenceDate) ?? referenceDate
+                let show = TrackedShow(details: details, status: seed.status, addedAt: addedAt)
+                show.recommendedBy = seed.recommendedBy
+                show.lastRefreshedAt = referenceDate
+                let progress = WatchProgress(episodes: show.knownEpisodes, watchedIDs: [], now: referenceDate)
+                if seed.status == .watched {
+                    show.watchedEpisodeIDs = progress.airedEpisodes.map(\.id)
+                } else if let through = seed.watchedThrough,
+                    let episode = progress.episodes.first(where: {
+                        $0.season == through.season && $0.number == through.number
+                    })
+                {
+                    show.watchedEpisodeIDs = progress.episodeIDs(through: episode.id)
+                }
+                context.insert(show)
+            }
+            try context.save()
+        }
+
+        static func seed(
             forShowID id: Int
-        ) -> (status: WatchStatus, recommendedBy: String?, yearsAgo: Int) {
+        ) -> (status: WatchStatus, recommendedBy: String?, yearsAgo: Int, watchedThrough: (season: Int, number: Int)?) {
             switch id {
-            case 1007: (.watched, nil, 0)
-            case 1008: (.wantToWatch, "Sam", 0)
-            case 1009: (.watched, nil, 1)
-            default: (.watching, nil, 0)
+            case 1004: (.watching, nil, 0, (1, 1))
+            case 1006: (.watching, nil, 0, (2, 3))
+            case 1007: (.watched, nil, 0, nil)
+            case 1008: (.wantToWatch, "Sam", 0, nil)
+            case 1009: (.watched, nil, 1, nil)
+            default: (.watching, nil, 0, nil)
             }
         }
 
@@ -134,8 +160,10 @@
 
         private func finishedShow(_ id: Int, _ name: String, _ platform: String, seasons count: Int) -> ShowDetails {
             let seasons = seasons(of: id, count: count, currentPremiere: nil, currentEpisodes: nil)
-            let finale = generatedSeason(count, showID: id, showName: name, premiere: seasons.last?.premiereDate)
-                .last?.scheduled
+            let episodes = seasons.flatMap { season in
+                generatedSeason(season.number ?? 1, showID: id, showName: name, premiere: season.premiereDate)
+                    .compactMap(\.scheduled)
+            }
             return ShowDetails(
                 id: id,
                 name: name,
@@ -149,8 +177,8 @@
                 webURL: URL(string: "https://www.tvmaze.com"),
                 airingSlot: nil,
                 nextEpisode: nil,
-                previousEpisode: finale,
-                episodes: [],
+                previousEpisode: episodes.last,
+                episodes: episodes,
                 seasons: seasons,
                 imdbID: "tt\(9_900_000 + id)"
             )
@@ -167,14 +195,13 @@
             number: Int
         ) -> ShowDetails {
             let today = calendar.startOfDay(for: referenceDate)
-            // A weekly season around the next release: three aired episodes and five upcoming.
-            // Shows without a next release only have the episode that aired last week.
+            // The current season is weekly. A show with a next release has five more episodes after it;
+            // a show without one last aired a week ago.
             let anchor = calendar.date(byAdding: .day, value: daysFromNow ?? -7, to: today) ?? today
-            let offsets = daysFromNow == nil ? [0] : Array(-3...5)
-            let episodes = offsets.compactMap { weeks -> Episode? in
-                let episodeNumber = number + (daysFromNow == nil ? -1 : weeks)
-                guard episodeNumber >= 1,
-                    let day = calendar.date(byAdding: .day, value: weeks * 7, to: anchor)
+            let anchorNumber = daysFromNow == nil ? number - 1 : number
+            let lastNumber = daysFromNow == nil ? number - 1 : number + 5
+            let current = (1...max(1, lastNumber)).compactMap { episodeNumber -> Episode? in
+                guard let day = calendar.date(byAdding: .day, value: (episodeNumber - anchorNumber) * 7, to: anchor)
                 else { return nil }
                 // Date-only releases are pinned to noon so the published date is the same everywhere.
                 let airstamp = calendar.date(bySettingHour: hour ?? 12, minute: 0, second: 0, of: day) ?? day
@@ -189,7 +216,18 @@
                     runtimeMinutes: 50
                 )
             }
-            let nextEpisode = daysFromNow == nil ? nil : episodes.first { $0.number == number }
+            let seasons = seasons(
+                of: id,
+                count: season,
+                currentPremiere: current.first?.airstamp,
+                currentEpisodes: current.last?.number
+            )
+            let earlier = seasons.dropLast().flatMap { past in
+                generatedSeason(past.number ?? 1, showID: id, showName: name, premiere: past.premiereDate)
+                    .compactMap(\.scheduled)
+            }
+            let episodes = earlier + current
+            let nextEpisode = daysFromNow == nil ? nil : current.first { $0.number == number }
             let previousEpisode = episodes.last { $0.airstamp < (nextEpisode?.airstamp ?? .distantFuture) }
             let weekday = calendar.component(.weekday, from: anchor)
             return ShowDetails(
@@ -211,12 +249,7 @@
                 nextEpisode: nextEpisode,
                 previousEpisode: previousEpisode,
                 episodes: episodes,
-                seasons: seasons(
-                    of: id,
-                    count: season,
-                    currentPremiere: episodes.first?.airstamp,
-                    currentEpisodes: episodes.last?.number
-                ),
+                seasons: seasons,
                 imdbID: "tt\(9_900_000 + id)"
             )
         }

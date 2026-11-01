@@ -69,7 +69,7 @@ final class TvTrackerUITests: XCTestCase {
         let app = launch(seeded: true)
 
         row(app, "Harbor City").tap()
-        XCTAssertTrue(app.staticTexts["Next Episode"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.segmentedControls.buttons["Watched"].waitForExistence(timeout: 5))
 
         app.segmentedControls.buttons["Watched"].tap()
         XCTAssertTrue(app.segmentedControls.buttons["Watched"].isSelected)
@@ -129,7 +129,7 @@ final class TvTrackerUITests: XCTestCase {
         XCTAssertTrue(row(app, "Northern Lights").waitForExistence(timeout: 5))
 
         row(app, "Northern Lights").tap()
-        XCTAssertTrue(app.staticTexts["Next Episode"].waitForExistence(timeout: 5), "Rows open the show")
+        XCTAssertTrue(app.segmentedControls.buttons["Watching"].waitForExistence(timeout: 5), "Rows open the show")
     }
 
     @MainActor
@@ -241,7 +241,7 @@ final class TvTrackerUITests: XCTestCase {
         let signalFire = row(app, "Signal Fire")
         XCTAssertTrue(signalFire.waitForExistence(timeout: 5))
         signalFire.press(forDuration: 1)
-        app.buttons["Mark as Watched"].tap()
+        app.buttons["Mark Show as Watched"].tap()
 
         XCTAssertTrue(signalFire.waitForNonExistence(timeout: 5))
         selectTab(app, "Watched")
@@ -288,6 +288,77 @@ final class TvTrackerUITests: XCTestCase {
         app.navigationBars.buttons["BackButton"].tap()
         app.buttons["clearNetworkLogButton"].tap()
         XCTAssertTrue(app.staticTexts["No Requests Yet"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testMarkingTheNextEpisodeMovesTheShowOn() throws {
+        let app = launch(seeded: true)
+
+        // Glass Orchard has no new episodes, and the user is part way through it.
+        let glassOrchard = row(app, "Glass Orchard")
+        scroll(app, toReveal: glassOrchard)
+        XCTAssertTrue(glassOrchard.label.contains("Up next S2 E4"), glassOrchard.label)
+        glassOrchard.tap()
+
+        let markNext = app.buttons["markNextWatchedButton"]
+        XCTAssertTrue(markNext.waitForExistence(timeout: 5))
+        XCTAssertTrue(markNext.label.contains("S2 E4"), markNext.label)
+        markNext.tap()
+        XCTAssertTrue(app.buttons["markNextWatchedButton"].label.contains("S2 E5"))
+        XCTAssertTrue(app.descendants(matching: .any)["progressSummary"].label.contains("12 of 15"))
+
+        app.buttons["markAllWatchedButton"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["caughtUpLabel"].waitForExistence(timeout: 5))
+
+        app.navigationBars.buttons["BackButton"].tap()
+        let caughtUp = row(app, "Glass Orchard")
+        scroll(app, toReveal: caughtUp)
+        XCTAssertTrue(caughtUp.label.contains("All caught up"), caughtUp.label)
+    }
+
+    @MainActor
+    func testEpisodeGuideChecksOffEpisodes() throws {
+        let app = launch(seeded: true)
+
+        // Harbor City: episode 1 watched, episode 2 aired, episode 3 not out yet.
+        row(app, "Harbor City").tap()
+        let guideLink = app.buttons["episodeGuideLink"]
+        scroll(app, toReveal: guideLink)
+        guideLink.tap()
+
+        let first = app.buttons["episodeCheck-100401"]
+        let second = app.buttons["episodeCheck-100402"]
+        let third = app.buttons["episodeCheck-100403"]
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        XCTAssertEqual(first.label, "Watched")
+        XCTAssertEqual(second.label, "Not watched")
+        XCTAssertFalse(third.isEnabled, "Unreleased episodes can't be watched yet")
+
+        second.tap()
+        XCTAssertEqual(second.label, "Watched")
+        first.tap()
+        XCTAssertEqual(first.label, "Not watched")
+    }
+
+    @MainActor
+    func testAlreadyWatchedMarksEveryEpisode() throws {
+        let app = launch(seeded: false)
+
+        selectTab(app, "Search")
+        let searchField = app.searchFields.firstMatch
+        XCTAssertTrue(searchField.waitForExistence(timeout: 5))
+        searchField.tap()
+        searchField.typeText("Copper")
+        let alreadyWatched = app.buttons["alreadyWatched-1008"]
+        XCTAssertTrue(alreadyWatched.waitForExistence(timeout: 5))
+        alreadyWatched.tap()
+        XCTAssertTrue(alreadyWatched.waitForNonExistence(timeout: 5))
+
+        if app.keyboards.firstMatch.exists { app.buttons["Close"].firstMatch.tap() }
+        selectTab(app, "Watched")
+        row(app, "Copper Coast").tap()
+        XCTAssertTrue(app.descendants(matching: .any)["caughtUpLabel"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["progressSummary"].label.contains("24 of 24"))
     }
 
     // MARK: - Helpers

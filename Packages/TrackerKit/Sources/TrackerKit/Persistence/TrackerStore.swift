@@ -2,8 +2,10 @@ import Foundation
 import SwiftData
 
 public enum TrackerMigrationPlan: SchemaMigrationPlan {
-    public static var schemas: [any VersionedSchema.Type] { [SchemaV1.self, SchemaV2.self, SchemaV3.self] }
-    public static var stages: [MigrationStage] { [migrateV1toV2, migrateV2toV3] }
+    public static var schemas: [any VersionedSchema.Type] {
+        [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self]
+    }
+    public static var stages: [MigrationStage] { [migrateV1toV2, migrateV2toV3, migrateV3toV4] }
 
     /// Adds season episodes and per-show alerts. Existing shows are marked as never refreshed so
     /// their episodes load on the next launch.
@@ -38,11 +40,28 @@ extension TrackerMigrationPlan {
             }
         )
     }
+
+    /// Adds watched episodes. Every show is refetched to load its full episode list, and shows the
+    /// user already finished get every aired episode marked watched once that list arrives.
+    static var migrateV3toV4: MigrationStage {
+        .custom(
+            fromVersion: SchemaV3.self,
+            toVersion: SchemaV4.self,
+            willMigrate: nil,
+            didMigrate: { context in
+                for show in try context.fetch(FetchDescriptor<SchemaV4.TrackedShow>()) {
+                    show.lastRefreshedAt = nil
+                    show.marksAiredEpisodesWatchedOnRefresh = show.watchStatus == .watched
+                }
+                try context.save()
+            }
+        )
+    }
 }
 
 /// Builds the app's SwiftData container. Data stays on this device: CloudKit is explicitly off.
 public enum TrackerStore {
-    public static var currentSchema: Schema { Schema(versionedSchema: SchemaV3.self) }
+    public static var currentSchema: Schema { Schema(versionedSchema: SchemaV4.self) }
 
     /// - Parameters:
     ///   - inMemory: Keeps the store in memory only, for previews and tests.

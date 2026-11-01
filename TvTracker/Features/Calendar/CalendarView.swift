@@ -142,9 +142,14 @@ struct CalendarView: View {
             }
             ForEach(occurrences) { occurrence in
                 NavigationLink(value: occurrence.item) {
-                    CalendarEpisodeRow(show: occurrence.item, episode: occurrence.episode, formatter: formatter)
+                    CalendarEpisodeRow(
+                        show: occurrence.item,
+                        episode: occurrence.episode,
+                        formatter: formatter,
+                        isWatched: occurrence.item.watchedEpisodeIDs.contains(occurrence.episode.id)
+                    )
                 }
-                .showStatusActions(for: occurrence.item)
+                .showStatusActions(for: occurrence.item, episode: occurrence.episode)
             }
         } header: {
             if let title { Text(title) }

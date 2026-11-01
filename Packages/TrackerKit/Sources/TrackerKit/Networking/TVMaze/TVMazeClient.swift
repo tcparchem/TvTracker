@@ -37,8 +37,16 @@ public struct TVMazeClient: ShowCatalog {
         return results.map { ShowDetails($0.show) }
     }
 
-    /// Fetches a show with its next and previous episodes, plus every episode of the seasons
-    /// those belong to and of any announced upcoming season.
+    /// Shows estimated to have more episodes than this load only their current seasons, so that
+    /// long-running daily shows don't download thousands of episodes on every refresh.
+    static let fullEpisodeListLimit = 500
+    /// The estimate for a season that hasn't announced its episode count.
+    static let assumedEpisodesPerSeason = 25
+
+    /// Fetches a show with its next and previous episodes, seasons, and every episode in order.
+    ///
+    /// Very long shows (see `fullEpisodeListLimit`) get the episodes of their current and announced
+    /// seasons instead.
     public func show(id: Int) async throws(CatalogError) -> ShowDetails {
         let show: TVMazeShow = try await get(
             "shows/\(id)",
@@ -50,12 +58,21 @@ public struct TVMazeClient: ShowCatalog {
         )
         var details = ShowDetails(show)
         var episodes: [Episode] = []
-        for seasonID in Self.relevantSeasonIDs(of: show, now: now()) {
-            let seasonEpisodes: [TVMazeEpisode] = try await get("seasons/\(seasonID)/episodes", query: [])
-            episodes += seasonEpisodes.compactMap(Episode.init)
+        if Self.estimatedEpisodeCount(of: details.seasons) <= Self.fullEpisodeListLimit {
+            let all: [TVMazeEpisode] = try await get("shows/\(id)/episodes", query: [])
+            episodes = all.compactMap(Episode.init)
+        } else {
+            for seasonID in Self.relevantSeasonIDs(of: show, now: now()) {
+                let seasonEpisodes: [TVMazeEpisode] = try await get("seasons/\(seasonID)/episodes", query: [])
+                episodes += seasonEpisodes.compactMap(Episode.init)
+            }
         }
         details.episodes = Self.merged(episodes + [details.previousEpisode, details.nextEpisode].compactMap(\.self))
         return details
+    }
+
+    static func estimatedEpisodeCount(of seasons: [SeasonSummary]) -> Int {
+        seasons.reduce(0) { $0 + ($1.episodeCount ?? assumedEpisodesPerSeason) }
     }
 
     public func episodes(inSeason seasonID: Int) async throws(CatalogError) -> [GuideEpisode] {
@@ -63,7 +80,7 @@ public struct TVMazeClient: ShowCatalog {
         return episodes.map(GuideEpisode.init)
     }
 
-    /// The seasons worth loading for a schedule: the ones holding the previous and next episodes,
+    /// The seasons worth loading for a very long show: the ones holding the previous and next episodes,
     /// and any that haven't premiered yet. At most the three latest, to bound the request count.
     static func relevantSeasonIDs(of show: TVMazeShow, now: Date) -> [Int] {
         let seasons = show.embedded?.seasons ?? []

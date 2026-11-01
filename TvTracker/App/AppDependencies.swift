@@ -148,16 +148,7 @@ nonisolated final class NotificationDelegate: NSObject, UNUserNotificationCenter
                 networkLog: .sample()
             )
             if seeded {
-                let context = dependencies.modelContainer.mainContext
-                for details in catalog.allShows {
-                    let seed = SampleCatalog.seededStatus(forShowID: details.id)
-                    let addedAt = Calendar.current.date(byAdding: .year, value: -seed.yearsAgo, to: .now) ?? .now
-                    let show = TrackedShow(details: details, status: seed.status, addedAt: addedAt)
-                    show.recommendedBy = seed.recommendedBy
-                    show.lastRefreshedAt = .now
-                    context.insert(show)
-                }
-                try context.save()
+                try catalog.seedLibrary(in: dependencies.modelContainer.mainContext)
             }
             return dependencies
         }

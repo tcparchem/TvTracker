@@ -55,15 +55,15 @@ Use this procedure when the app must show more data from the API.
 Use this procedure for each change to a stored property of `TrackedShow`.
 A change to a stored property without a new schema version can stop the app at launch.
 
-1. Copy `Persistence/SchemaV3.swift` to `Persistence/SchemaV4.swift`.
-2. In `SchemaV4.swift`, change the enum name to `SchemaV4` and the version to `Schema.Version(4, 0, 0)`.
-3. Make your change to `SchemaV4.TrackedShow`. Give each new property a default value or make it optional.
-4. Change `public typealias TrackedShow` to `SchemaV4.TrackedShow`.
-5. Freeze `SchemaV3`. Remove all methods and computed properties. Keep each stored property with the same name, type, attributes, and default value.
-6. In `TrackerStore.swift`, add `SchemaV4.self` to `schemas`.
-7. Add a `migrateV3toV4` stage to `stages`. If the new data comes from TVmaze, set `lastRefreshedAt` to `nil` in `didMigrate`.
-8. Change `currentSchema` to `SchemaV4`.
-9. Add a test to `MigrationTests` that saves a `SchemaV3` store on disk and opens it with `TrackerStore.makeContainer(url:)`.
+1. Copy `Persistence/SchemaV4.swift` to `Persistence/SchemaV5.swift`.
+2. In `SchemaV5.swift`, change the enum name to `SchemaV5` and the version to `Schema.Version(5, 0, 0)`.
+3. Make your change to `SchemaV5.TrackedShow`. Give each new property a default value or make it optional.
+4. Change `public typealias TrackedShow` to `SchemaV5.TrackedShow`.
+5. Freeze `SchemaV4`. Remove all methods and computed properties. Keep each stored property with the same name, type, attributes, and default value. Refer to `SchemaV3.swift` for an example.
+6. In `TrackerStore.swift`, add `SchemaV5.self` to `schemas`.
+7. Add a `migrateV4toV5` stage to `stages`. If the new data comes from TVmaze, set `lastRefreshedAt` to `nil` in `didMigrate`.
+8. Change `currentSchema` to `SchemaV5`.
+9. Add a test to `MigrationTests` that saves a `SchemaV4` store on disk and opens it with `TrackerStore.makeContainer(url:)`.
 
 WARNING: Do not change the fields of `Episode` or `AiringSlot`. All schema versions store these types. Make a new type instead.
 

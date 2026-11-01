@@ -304,4 +304,89 @@ struct ShowLibraryTests {
         #expect(batches.count == 1)
         #expect(batches.first?.map(\.kind) == [.renewed, .renewed])
     }
+
+    // MARK: - Episode progress
+
+    /// Three aired episodes and one upcoming.
+    private var season: [Episode] {
+        (1...4).map { number in
+            .sample(
+                id: number,
+                season: 1,
+                number: number,
+                airstamp: now.addingTimeInterval(Double(number - 4) * 86_400 + 3600)
+            )
+        }
+    }
+
+    @Test func episodesCanBeCheckedOffAndCleared() async throws {
+        catalog.setShow(.sample(id: 1, episodes: season))
+        let show = await library.track(.sample(id: 1), as: .watching)
+
+        library.setEpisode(2, watched: true, for: show)
+        #expect(show.watchedEpisodeIDs == [2])
+        #expect(library.progress(for: show).nextAiredUp?.id == 3)
+
+        library.markNextEpisodeWatched(for: show)
+        #expect(show.watchedEpisodeIDs == [2, 3])
+        #expect(library.progress(for: show).isCaughtUp)
+
+        library.setEpisode(2, watched: false, for: show)
+        #expect(show.watchedEpisodeIDs == [3])
+
+        library.clearProgress(for: show)
+        #expect(show.watchedEpisodeIDs.isEmpty)
+    }
+
+    @Test func markingThroughAnEpisodeMarksEveryEarlierOne() async throws {
+        catalog.setShow(.sample(id: 1, episodes: season))
+        let show = await library.track(.sample(id: 1), as: .watching)
+
+        library.markWatched(through: 3, for: show)
+
+        #expect(show.watchedEpisodeIDs == [1, 2, 3])
+    }
+
+    @Test func markingAllWatchedSkipsUnreleasedEpisodes() async throws {
+        catalog.setShow(.sample(id: 1, episodes: season))
+        let show = await library.track(.sample(id: 1), as: .watching)
+
+        library.markAllAiredEpisodesWatched(for: show)
+
+        #expect(show.watchedEpisodeIDs == [1, 2, 3])
+        #expect(show.watchStatus == .watching, "Episodes don't change the show's list")
+    }
+
+    @Test func markingAShowWatchedMarksItsReleasedEpisodes() async throws {
+        catalog.setShow(.sample(id: 1, episodes: season))
+        let show = await library.track(.sample(id: 1), as: .watching)
+
+        library.setStatus(.watched, for: show)
+        #expect(show.watchedEpisodeIDs == [1, 2, 3])
+
+        library.setStatus(.watching, for: show)
+        #expect(show.watchedEpisodeIDs == [1, 2, 3], "Moving back keeps progress")
+    }
+
+    @Test func addingAFinishedShowMarksEveryReleasedEpisode() async throws {
+        catalog.setShow(.sample(id: 1, episodes: season))
+
+        let show = await library.track(.sample(id: 1), as: .watched)
+
+        #expect(show.watchedEpisodeIDs == [1, 2, 3])
+        #expect(!show.marksAiredEpisodesWatchedOnRefresh)
+    }
+
+    @Test func finishedShowAddedOfflineIsFilledInOnTheNextRefresh() async throws {
+        catalog.setFailure(.offline, for: 1)
+        let show = await library.track(.sample(id: 1), as: .watched)
+        #expect(show.watchedEpisodeIDs.isEmpty)
+        #expect(show.marksAiredEpisodesWatchedOnRefresh)
+
+        catalog.setShow(.sample(id: 1, episodes: season))
+        await library.refreshShows()
+
+        #expect(show.watchedEpisodeIDs == [1, 2, 3])
+        #expect(!show.marksAiredEpisodesWatchedOnRefresh)
+    }
 }

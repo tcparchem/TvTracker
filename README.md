@@ -10,16 +10,29 @@ It keeps all of your data on your device.
 - **Calendar**: The episodes of your shows in a month view, a week view, or a day view. Each dot on the month grid is one episode. The color of the dot shows the platform.
 - **Watchlist**: Shows that you want to watch later, for example shows that a friend recommends. You can record the name of the friend.
 - **Watched**: Shows that you finished. The app tells you when a finished show has a new episode. Use the filter button to see only the shows that you finished in one year.
-- **Search**: Find a show by its name. Tap **+** to add the show to **Watching**. Touch and hold **+** to add the show to the **Watchlist** or to **Watched**.
+- **Search**: Find a show by its name. Tap **+** to add the show to **Watching**. Tap **✓** to add a show that you finished: the app marks all of its episodes as watched. Touch and hold **+** to add the show to the **Watchlist**.
 - **Show page**: The next episode, the last episode, and the weekly time slot in your time zone. The page also has links to IMDb and TVmaze, and a platform that you can change.
-- **Episode guide**: All seasons and episodes of a show, with dates, runtimes, and summaries. This includes shows that have ended.
+- **Episode guide**: All seasons and episodes of a show, with dates, runtimes, and summaries. This includes shows that have ended. Tap the circle on an episode to mark it as watched.
+- **Episode progress**: The show page shows the next episode to watch and how many episodes you watched. Tap **Mark S2 E4 Watched** to go to the next episode. For a finished show that you started, the **Watching** tab shows "Up next S2 E4". For a show that you are behind on, it shows "1 to watch".
 - **Episode alerts**: One notification on the day of each new episode of a show that you watch. The notification gives the release time in your current time zone.
 - **New season alerts**: A notification when a show that you watch or watched gets a renewal, a new season, or a premiere date. You also get a notification on the day of the premiere.
 - **Settings**: Tap the gear button to turn alerts on or off and to change the alert time.
 
-To mark a show as watched, touch and hold the show in a list. Then select **Mark as Watched**.
+To mark the next episode as watched, touch and hold the show in a list. Then select **Mark S2 E4 Watched**.
+To mark all episodes as watched and move the show to **Watched**, select **Mark Show as Watched**.
 The same menu moves a show to a different list or removes it.
 You can also swipe right on a row to move the show, or swipe left to remove it.
+
+## Set your place in a show
+
+Use one of these methods:
+
+- On the show page, tap **Mark S2 E4 Watched** after each episode.
+- In the episode guide, tap the circle on each episode that you watched.
+- In the episode guide, touch and hold an episode. Then select **Mark Watched Up to Here**. This marks the episode and all episodes before it.
+- In the episode guide, use the checklist button to mark a full season or all episodes.
+
+The next episode is the first episode that you did not watch after the last episode that you watched.
 
 ## Developer menu
 

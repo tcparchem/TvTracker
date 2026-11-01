@@ -11,7 +11,7 @@ struct EpisodeGuideView: View {
     var body: some View {
         Group {
             if let guide {
-                GuideList(guide: guide, formatter: ReleaseFormatter())
+                GuideList(guide: guide, show: show, formatter: ReleaseFormatter())
             } else {
                 ProgressView()
             }
@@ -32,7 +32,10 @@ struct EpisodeGuideView: View {
 
 private struct GuideList: View {
     @Bindable var guide: EpisodeGuide
+    let show: TrackedShow
     let formatter: ReleaseFormatter
+
+    @Environment(ShowLibrary.self) private var library
 
     var body: some View {
         List {
@@ -53,6 +56,31 @@ private struct GuideList: View {
         .task(id: guide.selectedSeasonID) {
             await guide.loadSelectedSeason()
         }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu("Mark Episodes", systemImage: "checklist") {
+                    if case .loaded(let episodes) = guide.selectedState, let season = guide.selectedSeason {
+                        let aired = episodes.filter(isReleased).map(\.id)
+                        Button("Mark \(season.title) Watched", systemImage: "checkmark.circle") {
+                            library.setEpisodes(aired, watched: true, for: show)
+                        }
+                        .disabled(aired.isEmpty)
+                        Button("Mark \(season.title) Unwatched", systemImage: "circle") {
+                            library.setEpisodes(episodes.map(\.id), watched: false, for: show)
+                        }
+                    }
+                    Divider()
+                    Button("Mark All Watched", systemImage: "checkmark.circle.fill") {
+                        library.markAllAiredEpisodesWatched(for: show)
+                    }
+                }
+                .accessibilityIdentifier("markEpisodesMenu")
+            }
+        }
+    }
+
+    private func isReleased(_ episode: GuideEpisode) -> Bool {
+        episode.airstamp.map { $0 <= formatter.now } ?? false
     }
 
     @ViewBuilder
@@ -62,8 +90,30 @@ private struct GuideList: View {
             Text("No episodes announced yet")
                 .foregroundStyle(.secondary)
         case .loaded(let episodes):
+            let watched = Set(show.watchedEpisodeIDs)
             ForEach(episodes) { episode in
-                GuideEpisodeRow(episode: episode, formatter: formatter)
+                let isWatched = watched.contains(episode.id)
+                GuideEpisodeRow(
+                    episode: episode,
+                    formatter: formatter,
+                    isWatched: isWatched,
+                    isReleased: isReleased(episode),
+                    toggle: { library.setEpisode(episode.id, watched: !isWatched, for: show) }
+                )
+                .contextMenu {
+                    if isReleased(episode) {
+                        Button("Mark Watched Up to Here", systemImage: "checkmark.circle.fill") {
+                            library.markWatched(through: episode.id, for: show)
+                        }
+                    }
+                    Button(
+                        isWatched ? "Mark Unwatched" : "Mark Watched",
+                        systemImage: isWatched ? "circle" : "checkmark.circle"
+                    ) {
+                        library.setEpisode(episode.id, watched: !isWatched, for: show)
+                    }
+                    .disabled(!isWatched && !isReleased(episode))
+                }
             }
         case .failed(let error):
             VStack(alignment: .leading, spacing: 8) {
@@ -147,28 +197,39 @@ private struct SeasonHeader: View {
     }
 }
 
-/// One episode: number, title, release date and an expandable summary.
+/// One episode: a watched checkmark, title, number, release date and an expandable summary.
 private struct GuideEpisodeRow: View {
     let episode: GuideEpisode
     let formatter: ReleaseFormatter
+    let isWatched: Bool
+    let isReleased: Bool
+    let toggle: () -> Void
 
     @State private var isExpanded = false
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(episode.shortCode)
-                .font(.subheadline.weight(.semibold).monospacedDigit())
-                .foregroundStyle(.secondary)
-                .frame(minWidth: 32, alignment: .leading)
+            Button(action: toggle) {
+                Image(systemName: isWatched ? "checkmark.circle.fill" : "circle")
+                    .font(.title2)
+                    .foregroundStyle(isWatched ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
+                    .contentTransition(.symbolEffect(.replace))
+            }
+            .buttonStyle(.plain)
+            .disabled(!isReleased && !isWatched)
+            .opacity(!isReleased && !isWatched ? 0.4 : 1)
+            .accessibilityLabel(Text(isWatched ? "Watched" : "Not watched"))
+            .accessibilityHint(Text(isWatched ? "Marks the episode unwatched" : "Marks the episode watched"))
+            .accessibilityIdentifier("episodeCheck-\(episode.id)")
+            .sensoryFeedback(.selection, trigger: isWatched)
+
             VStack(alignment: .leading, spacing: 4) {
                 Text(episode.name.isEmpty ? String(localized: "To Be Announced") : episode.name)
                     .font(.headline)
-                    .foregroundStyle(isUpcoming ? .secondary : .primary)
-                if let release {
-                    Text(release)
-                        .font(.subheadline)
-                        .foregroundStyle(isUpcoming ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                }
+                    .foregroundStyle(isUpcoming || isWatched ? .secondary : .primary)
+                Text(details)
+                    .font(.subheadline)
+                    .foregroundStyle(isUpcoming ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                 if let summary = episode.summary {
                     Text(summary)
                         .font(.callout)
@@ -176,16 +237,16 @@ private struct GuideEpisodeRow: View {
                         .lineLimit(isExpanded ? nil : 2)
                 }
             }
+            .contentShape(.rect)
+            .onTapGesture {
+                guard episode.summary != nil else { return }
+                withAnimation(.snappy) { isExpanded.toggle() }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(episode.summary == nil ? [] : .isButton)
+            .accessibilityHint(episode.summary == nil ? Text(verbatim: "") : Text("Shows the full summary"))
         }
         .padding(.vertical, 2)
-        .contentShape(.rect)
-        .onTapGesture {
-            guard episode.summary != nil else { return }
-            withAnimation(.snappy) { isExpanded.toggle() }
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(episode.summary == nil ? [] : .isButton)
-        .accessibilityHint(episode.summary == nil ? Text(verbatim: "") : Text("Shows the full summary"))
     }
 
     private var isUpcoming: Bool {
@@ -194,12 +255,11 @@ private struct GuideEpisodeRow: View {
             && scheduled.releaseDay(in: formatter.calendar) >= formatter.calendar.startOfDay(for: formatter.now)
     }
 
-    private var release: String? {
-        guard let scheduled = episode.scheduled else { return nil }
-        var parts = [formatter.compactRelease(for: scheduled)]
-        if let runtime = episode.runtimeMinutes {
-            parts.append(String(localized: "\(runtime) min"))
-        }
+    /// "E5 · Sep 1, 2026 · 50 min"
+    private var details: String {
+        var parts = [episode.shortCode]
+        if let scheduled = episode.scheduled { parts.append(formatter.compactRelease(for: scheduled)) }
+        if let runtime = episode.runtimeMinutes { parts.append(String(localized: "\(runtime) min")) }
         return parts.joined(separator: " · ")
     }
 }

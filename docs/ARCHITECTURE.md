@@ -61,7 +61,7 @@ All `TrackerKit` modules use the `Domain` types. The diagram does not show these
 | `TrackerKit/Domain` | Value types and protocols | `ShowDetails`, `Episode`, `SeasonSummary`, `GuideEpisode`, `WatchStatus`, `ShowCatalog` |
 | `TrackerKit/Networking` | TVmaze HTTP client, wire types, and the map from wire types to domain types | `TVMazeClient`, `HTTPClient`, `TVMaze*` DTOs |
 | `TrackerKit/Persistence` | SwiftData schemas and migration | `SchemaV3.TrackedShow`, `TrackerMigrationPlan`, `TrackerStore` |
-| `TrackerKit/Library` | All changes to tracked shows, refresh, news, watch history | `ShowLibrary`, `RefreshPolicy`, `SeasonChangeDetector`, `ShowEvent`, `WatchHistory` |
+| `TrackerKit/Library` | All changes to tracked shows, refresh, news, watch history | `ShowLibrary`, `RefreshPolicy`, `SeasonChangeDetector`, `ShowEvent`, `WatchHistory`, `WatchProgress` |
 | `TrackerKit/Diagnostics` | In-memory log of HTTP requests for the developer menu | `NetworkLog`, `NetworkRecorder`, `NetworkLogEntry` |
 | `TrackerKit/Notifications` | Alert rules, alert text, system center | `EpisodeNotifications`, `NotificationPlanner`, `PreferencesStore`, `NotificationCenterClient` |
 | `TrackerKit/Scheduling` | Release days, calendar math, date text | `ReleaseSchedule`, `EpisodeCalendar`, `ReleaseFormatter` |
@@ -112,7 +112,7 @@ sequenceDiagram
     loop each stale show (max 4 at the same time)
         Lib->>API: show(id:)
         API->>API: GET /shows/{id}?embed[]=nextepisode,previousepisode,seasons
-        API->>API: GET /seasons/{id}/episodes (current and announced seasons)
+        API->>API: GET /shows/{id}/episodes (all episodes)
         API-->>Lib: ShowDetails
         Lib->>Det: events(old snapshot, new details)
         Lib->>Lib: TrackedShow.apply(details)
@@ -127,6 +127,7 @@ Rules:
 - `RefreshPolicy` refreshes a show with the status `watching` after 6 hours. It refreshes other shows after 1 day. Thus, a renewal alert arrives approximately 1 day after TVmaze updates the show. It also refreshes a show after its known next episode airs.
 - `TVMazeClient` tries again after HTTP 429 with exponential backoff. It obeys the `Retry-After` header.
 - `TVMazeClient` maps all failures to `CatalogError`.
+- `TVMazeClient` gets all episodes of a show in one request. If the season list shows more than 500 episodes, it gets only the current and announced seasons. A season with no episode count counts as 25 episodes.
 - A show that has no `lastRefreshedAt` has no baseline. `SeasonChangeDetector` sends no events for it.
 
 ## Data model
@@ -134,7 +135,7 @@ Rules:
 ```mermaid
 classDiagram
     class TrackedShow {
-        <<SwiftData model, SchemaV3>>
+        <<SwiftData model, SchemaV4>>
         +Int showID unique
         +String name
         +WatchStatus watchStatus
@@ -147,6 +148,8 @@ classDiagram
         +[SeasonSummary] seasons
         +String? imdbID
         +String? recommendedBy
+        +[Int] watchedEpisodeIDs
+        +Bool marksAiredEpisodesWatchedOnRefresh
         +Bool notificationsEnabled
         +Date? lastRefreshedAt
         +apply(ShowDetails)
@@ -208,14 +211,32 @@ stateDiagram-v2
     direction LR
     V1: SchemaV1 (frozen)
     V2: SchemaV2 (frozen)<br/>+ episodes, notificationsEnabled
-    V3: SchemaV3 (current)<br/>+ seasons, imdbID, recommendedBy
+    V3: SchemaV3 (frozen)<br/>+ seasons, imdbID, recommendedBy
+    V4: SchemaV4 (current)<br/>+ watchedEpisodeIDs
     V1 --> V2: migrateV1toV2<br/>set lastRefreshedAt = nil
     V2 --> V3: migrateV2toV3<br/>set lastRefreshedAt = nil
+    V3 --> V4: migrateV3toV4<br/>set lastRefreshedAt = nil<br/>mark watched shows for backfill
 ```
 
 - Each migration sets `lastRefreshedAt` to `nil`. The next refresh then loads the new fields.
+- `migrateV3toV4` sets `marksAiredEpisodesWatchedOnRefresh` for shows with the status `watched`. The next refresh marks all of their aired episodes as watched.
 - A frozen schema keeps only its stored properties. Do not change a frozen schema.
 - All schema versions store `Episode` and `AiringSlot`. Do not change their fields.
+
+## Episode progress
+
+`TrackedShow.watchedEpisodeIDs` holds the identifiers of the watched episodes. `WatchProgress` calculates all other values from this list and `knownEpisodes`.
+
+- **Order**: Season, then episode number.
+- **Next episode** (`nextUp`): The first unwatched episode after the last watched episode. Thus, a skipped episode does not stop progress.
+- **Remaining** (`remainingCount`): Aired episodes from `nextUp` that are not watched.
+- **Caught up** (`isCaughtUp`): The user watched one or more episodes, and no aired episode remains.
+
+Rules in `ShowLibrary`:
+
+- A change to the status `watched` marks all aired episodes as watched.
+- If the episode list is not complete yet, `ShowLibrary` sets `marksAiredEpisodesWatchedOnRefresh`. The next refresh then marks the episodes.
+- A change from `watched` to a different status does not change the watched episodes.
 
 ## Notifications
 

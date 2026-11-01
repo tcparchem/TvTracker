@@ -66,9 +66,22 @@ struct WatchingView: View {
         }
     }
 
+    @ViewBuilder
     private func row(for show: TrackedShow, formatter: ReleaseFormatter) -> some View {
+        let progress = library.progress(for: show)
         if let episode = show.nextEpisode, formatter.schedule.window(for: episode) != .unscheduled {
-            ShowRow(show: show, detail: episode.code, trailing: formatter.shortRelease(for: episode))
+            // Once the user tracks episodes, say how many released ones they still have to watch.
+            let behind = progress.hasStarted ? progress.remainingCount : 0
+            ShowRow(
+                show: show,
+                detail: behind > 0
+                    ? String(localized: "\(episode.code ?? "") · \(behind) to watch") : episode.code,
+                trailing: formatter.shortRelease(for: episode)
+            )
+        } else if progress.hasStarted, let next = progress.nextAiredUp {
+            ShowRow(show: show, detail: String(localized: "Up next \(next.code ?? "")"), emphasizesDetail: true)
+        } else if progress.isCaughtUp {
+            ShowRow(show: show, detail: String(localized: "All caught up"))
         } else {
             ShowRow(show: show, detail: show.runStatus.localizedName)
         }

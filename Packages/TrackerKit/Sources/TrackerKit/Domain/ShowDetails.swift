@@ -72,7 +72,8 @@ public struct ShowDetails: Hashable, Sendable, Identifiable {
     public var airingSlot: AiringSlot?
     public var nextEpisode: Episode?
     public var previousEpisode: Episode?
-    /// Episodes of the current and upcoming seasons, in release order. Empty for search results.
+    /// Every episode, in release order; for very long shows, only the current and upcoming seasons.
+    /// Empty for search results.
     public var episodes: [Episode]
     /// Every season, in order. Empty for search results.
     public var seasons: [SeasonSummary]

@@ -141,6 +141,7 @@ struct CalendarEpisodeRow: View {
     let show: TrackedShow
     let episode: Episode
     let formatter: ReleaseFormatter
+    var isWatched = false
 
     @ScaledMetric(relativeTo: .headline) private var posterWidth: CGFloat = 36
 
@@ -160,10 +161,17 @@ struct CalendarEpisodeRow: View {
                 }
             }
             Spacer(minLength: 8)
-            Text(formatter.timeOfDay(for: episode) ?? String(localized: "All Day"))
-                .font(.subheadline.weight(.medium))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
+            VStack(alignment: .trailing, spacing: 4) {
+                Text(formatter.timeOfDay(for: episode) ?? String(localized: "All Day"))
+                    .font(.subheadline.weight(.medium))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                if isWatched {
+                    Label("Watched", systemImage: "checkmark.circle.fill")
+                        .labelStyle(.iconOnly)
+                        .foregroundStyle(.tint)
+                }
+            }
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)

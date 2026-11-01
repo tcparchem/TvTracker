@@ -38,7 +38,7 @@ The default simulator is iPhone 18 Pro with iOS 27.2. To use a different simulat
 ## Data rules
 
 - Do not change a stored property of `TrackedShow` without a new schema version. Obey the procedure "Change the stored data" in `docs/DEVELOPMENT.md`.
-- Do not change a frozen schema (`SchemaV1`, `SchemaV2`).
+- Do not change a frozen schema (`SchemaV1`, `SchemaV2`, `SchemaV3`).
 - Do not change the fields of `Episode` or `AiringSlot`. All schema versions store them.
 - Add a migration test for each new schema version.
 

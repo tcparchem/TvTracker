@@ -61,13 +61,15 @@ public final class ShowLibrary {
         recommendedBy: String? = nil
     ) async -> TrackedShow {
         if let existing = trackedShow(id: details.id) {
-            existing.setWatchStatus(status, at: now())
+            changeStatus(of: existing, to: status)
             if let recommendedBy = Self.trimmed(recommendedBy) { existing.recommendedBy = recommendedBy }
             save()
             return existing
         }
         let show = TrackedShow(details: details, status: status, addedAt: now())
         show.recommendedBy = Self.trimmed(recommendedBy)
+        // Search results have no episodes, so a finished show is filled in once they load.
+        show.marksAiredEpisodesWatchedOnRefresh = status == .watched
         modelContext.insert(show)
         save()
         do {
@@ -78,9 +80,65 @@ public final class ShowLibrary {
         return show
     }
 
+    /// Moves a show to another list. Marking a show watched also marks every aired episode watched.
     public func setStatus(_ status: WatchStatus, for show: TrackedShow) {
-        show.setWatchStatus(status, at: now())
+        changeStatus(of: show, to: status)
         save()
+    }
+
+    private func changeStatus(of show: TrackedShow, to status: WatchStatus) {
+        guard status != show.watchStatus else { return }
+        show.setWatchStatus(status, at: now())
+        if status == .watched { markAiredEpisodesWatched(in: show) }
+    }
+
+    // MARK: - Episode progress
+
+    /// How far the user is through the show.
+    public func progress(for show: TrackedShow) -> WatchProgress {
+        WatchProgress(episodes: show.knownEpisodes, watchedIDs: Set(show.watchedEpisodeIDs), now: now())
+    }
+
+    public func setEpisode(_ episodeID: Int, watched: Bool, for show: TrackedShow) {
+        setEpisodes([episodeID], watched: watched, for: show)
+    }
+
+    /// Marks several episodes, such as a whole season, watched or unwatched.
+    public func setEpisodes(_ episodeIDs: [Int], watched: Bool, for show: TrackedShow) {
+        var ids = Set(show.watchedEpisodeIDs)
+        if watched { ids.formUnion(episodeIDs) } else { ids.subtract(episodeIDs) }
+        show.watchedEpisodeIDs = ids.sorted()
+        save()
+    }
+
+    /// Marks an episode and every episode before it watched, such as when the user is part way through.
+    public func markWatched(through episodeID: Int, for show: TrackedShow) {
+        setEpisodes(progress(for: show).episodeIDs(through: episodeID), watched: true, for: show)
+    }
+
+    /// Marks the next released episode watched, so the show moves on to the following one.
+    public func markNextEpisodeWatched(for show: TrackedShow) {
+        guard let episode = progress(for: show).nextAiredUp else { return }
+        setEpisode(episode.id, watched: true, for: show)
+    }
+
+    /// Marks every released episode watched, such as for a show the user finished before tracking it.
+    public func markAllAiredEpisodesWatched(for show: TrackedShow) {
+        markAiredEpisodesWatched(in: show)
+        save()
+    }
+
+    public func clearProgress(for show: TrackedShow) {
+        show.watchedEpisodeIDs = []
+        show.marksAiredEpisodesWatchedOnRefresh = false
+        save()
+    }
+
+    private func markAiredEpisodesWatched(in show: TrackedShow) {
+        let aired = progress(for: show).airedEpisodes.map(\.id)
+        show.watchedEpisodeIDs = Set(show.watchedEpisodeIDs).union(aired).sorted()
+        // Until the first refresh, the episode list may be incomplete; finish the job then.
+        if show.lastRefreshedAt == nil { show.marksAiredEpisodesWatchedOnRefresh = true }
     }
 
     public func setCustomPlatformName(_ name: String?, for show: TrackedShow) {
@@ -183,6 +241,10 @@ public final class ShowLibrary {
         let hasBaseline = show.lastRefreshedAt != nil
         show.apply(details)
         show.lastRefreshedAt = now()
+        if show.marksAiredEpisodesWatchedOnRefresh {
+            show.marksAiredEpisodesWatchedOnRefresh = false
+            markAiredEpisodesWatched(in: show)
+        }
         guard hasBaseline else { return [] }
         let today = now().formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day())
         return SeasonChangeDetector.events(from: before, to: details, today: today).map { kind in

@@ -32,12 +32,15 @@ struct TVMazeClientTests {
     }
 
     @Test func showRequestEmbedsEpisodesAndSeasons() async throws {
-        let http = MockHTTPClient([.response(status: 200, data: try Fixture.data("show-kardashians"))])
+        let http = MockHTTPClient([
+            .response(status: 200, data: try Fixture.data("show-kardashians")),
+            .response(status: 200, data: Data("[]".utf8)),
+        ])
 
         let show = try await makeClient(http).show(id: 59888)
 
         #expect(show.nextEpisode != nil)
-        #expect(http.requests.count == 1, "No seasons embedded, so no season requests")
+        #expect(http.requests.count == 2, "The show, then its episode list")
         let url = try #require(http.requests.first?.url)
         let components = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
         #expect(components.path == "/shows/59888")
@@ -50,26 +53,50 @@ struct TVMazeClientTests {
         )
     }
 
-    @Test func showLoadsTheCurrentSeasonsEpisodes() async throws {
+    @Test func showLoadsEveryEpisode() async throws {
         let http = MockHTTPClient([
             .response(status: 200, data: try Fixture.data("show-kardashians-seasons")),
-            .response(status: 200, data: try Fixture.data("season-206164-episodes")),
+            .response(status: 200, data: try Fixture.data("show-59888-episodes")),
         ])
-        let client = TVMazeClient(httpClient: http, now: { .iso("2026-11-01T12:00:00Z") })
 
-        let show = try await client.show(id: 59888)
+        let show = try await makeClient(http).show(id: 59888)
 
         #expect(http.requests.count == 2)
-        let seasonURL = try #require(http.requests.last?.url)
-        #expect(seasonURL.path() == "/seasons/206164/episodes")
-        #expect(seasonURL.query() == nil)
-        #expect(show.episodes.count == 10)
-        #expect(show.episodes.map(\.number) == Array(1...10))
+        let episodesURL = try #require(http.requests.last?.url)
+        #expect(episodesURL.path() == "/shows/59888/episodes")
+        #expect(episodesURL.query() == nil)
+        #expect(show.episodes.count == 80)
+        #expect(Set(show.episodes.compactMap(\.season)) == Set(1...8))
         #expect(show.episodes.contains(try #require(show.nextEpisode)))
         #expect(show.episodes == show.episodes.sorted { $0.airstamp < $1.airstamp })
     }
 
-    @Test func failedSeasonRequestFailsTheShow() async throws {
+    @Test func veryLongShowsLoadOnlyTheirCurrentSeasons() async throws {
+        // Thirty yearly seasons with no announced episode counts, as daily shows have.
+        let seasons = (1...30).map { #"{"id": \#($0), "number": \#($0), "premiereDate": "\#(1996 + $0)-01-01"}"# }
+        let show = #"""
+            {"id": 1, "name": "Daily", "_embedded": {
+              "previousepisode": {"id": 9, "season": 30, "number": 2, "airstamp": "2026-10-30T12:00:00+00:00"},
+              "seasons": [\#(seasons.joined(separator: ","))]}}
+            """#
+        let http = MockHTTPClient([
+            .response(status: 200, data: Data(show.utf8)),
+            .response(status: 200, data: Data("[]".utf8)),
+        ])
+        let client = TVMazeClient(httpClient: http, now: { .iso("2026-11-01T12:00:00Z") })
+
+        _ = try await client.show(id: 1)
+
+        #expect(http.requests.last?.url?.path() == "/seasons/30/episodes")
+    }
+
+    @Test func episodeCountEstimateAssumesAFullSeasonWhenUnknown() {
+        let seasons = [SeasonSummary(id: 1, number: 1, episodeCount: 8), SeasonSummary(id: 2, number: 2)]
+
+        #expect(TVMazeClient.estimatedEpisodeCount(of: seasons) == 8 + TVMazeClient.assumedEpisodesPerSeason)
+    }
+
+    @Test func failedEpisodeRequestFailsTheShow() async throws {
         let http = MockHTTPClient([
             .response(status: 200, data: try Fixture.data("show-kardashians-seasons")),
             .response(status: 500),
@@ -127,12 +154,13 @@ struct TVMazeClientTests {
             .response(status: 429),
             .response(status: 429, headers: ["Retry-After": "5"]),
             .response(status: 200, data: try Fixture.data("show-severance")),
+            .response(status: 200, data: Data("[]".utf8)),
         ])
 
         let show = try await makeClient(http, sleeps: sleeps).show(id: 44933)
 
         #expect(show.name == "Severance")
-        #expect(http.requests.count == 3)
+        #expect(http.requests.count == 4, "Three tries for the show, then its episode list")
         #expect(sleeps.recorded == [.seconds(1), .seconds(5)])
     }
 

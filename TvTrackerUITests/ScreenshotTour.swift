@@ -18,7 +18,7 @@ final class ScreenshotTour: XCTestCase {
         snapshot(app, "1-watching")
 
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Harbor City")).firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Next Episode"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["markNextWatchedButton"].waitForExistence(timeout: 5))
         snapshot(app, "2-detail")
         app.collectionViews.firstMatch.swipeUp()
         snapshot(app, "3-detail-bottom")

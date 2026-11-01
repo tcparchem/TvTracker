@@ -23,8 +23,9 @@ struct SearchResultRow: View {
                 }
             }
         } else {
-            HStack {
+            HStack(spacing: 8) {
                 row
+                alreadyWatchedButton
                 addButton
             }
             .contextMenu {
@@ -40,6 +41,22 @@ struct SearchResultRow: View {
             platformName: details.platform?.name,
             detail: details.premieredYear.map { String($0) }
         )
+    }
+
+    /// Adds a show the user already finished, with every aired episode marked watched.
+    private var alreadyWatchedButton: some View {
+        Button {
+            add(.watched)
+        } label: {
+            Image(systemName: "checkmark")
+                .font(.body.weight(.semibold))
+                .frame(width: 22, height: 22)
+        }
+        .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
+        .accessibilityLabel(Text("Already watched \(details.name)"))
+        .accessibilityHint(Text("Adds the show to Watched with every episode marked watched."))
+        .accessibilityIdentifier("alreadyWatched-\(details.id)")
     }
 
     private var addButton: some View {
@@ -63,6 +80,6 @@ struct SearchResultRow: View {
     private var addActions: some View {
         Button("Add to Watching", systemImage: "play.tv") { add(.watching) }
         Button("Add to Watchlist…", systemImage: "bookmark") { add(.wantToWatch) }
-        Button("Add to Watched", systemImage: "checkmark.circle") { add(.watched) }
+        Button("Already Watched It", systemImage: "checkmark.circle") { add(.watched) }
     }
 }
