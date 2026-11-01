@@ -185,7 +185,7 @@ private struct GuideEpisodeRow: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(episode.summary == nil ? [] : .isButton)
-        .accessibilityHint(episode.summary == nil ? Text("") : Text("Shows the full summary"))
+        .accessibilityHint(episode.summary == nil ? Text(verbatim: "") : Text("Shows the full summary"))
     }
 
     private var isUpcoming: Bool {
