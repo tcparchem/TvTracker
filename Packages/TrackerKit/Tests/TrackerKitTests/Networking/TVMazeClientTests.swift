@@ -31,12 +31,13 @@ struct TVMazeClientTests {
         #expect(http.requests.isEmpty)
     }
 
-    @Test func showRequestEmbedsEpisodes() async throws {
+    @Test func showRequestEmbedsEpisodesAndSeasons() async throws {
         let http = MockHTTPClient([.response(status: 200, data: try Fixture.data("show-kardashians"))])
 
         let show = try await makeClient(http).show(id: 59888)
 
         #expect(show.nextEpisode != nil)
+        #expect(http.requests.count == 1, "No seasons embedded, so no season requests")
         let url = try #require(http.requests.first?.url)
         let components = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
         #expect(components.path == "/shows/59888")
@@ -44,8 +45,71 @@ struct TVMazeClientTests {
             components.queryItems == [
                 URLQueryItem(name: "embed[]", value: "nextepisode"),
                 URLQueryItem(name: "embed[]", value: "previousepisode"),
+                URLQueryItem(name: "embed[]", value: "seasons"),
             ]
         )
+    }
+
+    @Test func showLoadsTheCurrentSeasonsEpisodes() async throws {
+        let http = MockHTTPClient([
+            .response(status: 200, data: try Fixture.data("show-kardashians-seasons")),
+            .response(status: 200, data: try Fixture.data("season-206164-episodes")),
+        ])
+        let client = TVMazeClient(httpClient: http, now: { .iso("2026-11-01T12:00:00Z") })
+
+        let show = try await client.show(id: 59888)
+
+        #expect(http.requests.count == 2)
+        let seasonURL = try #require(http.requests.last?.url)
+        #expect(seasonURL.path() == "/seasons/206164/episodes")
+        #expect(seasonURL.query() == nil)
+        #expect(show.episodes.count == 10)
+        #expect(show.episodes.map(\.number) == Array(1...10))
+        #expect(show.episodes.contains(try #require(show.nextEpisode)))
+        #expect(show.episodes == show.episodes.sorted { $0.airstamp < $1.airstamp })
+    }
+
+    @Test func failedSeasonRequestFailsTheShow() async throws {
+        let http = MockHTTPClient([
+            .response(status: 200, data: try Fixture.data("show-kardashians-seasons")),
+            .response(status: 500),
+        ])
+
+        await #expect(throws: CatalogError.server(statusCode: 500)) {
+            try await makeClient(http).show(id: 59888)
+        }
+    }
+
+    @Test func relevantSeasonsAreActiveOrUpcoming() throws {
+        func season(_ id: Int, _ number: Int, premiere: String?) -> TVMazeSeason {
+            TVMazeSeason(id: id, number: number, premiereDate: premiere)
+        }
+        func episode(season: Int) -> TVMazeEpisode {
+            TVMazeEpisode(id: season, season: season, airstamp: "2026-01-01T00:00:00+00:00")
+        }
+        var show = TVMazeShow(id: 1, name: "Show")
+        show.embedded = TVMazeShow.Embedded(
+            nextepisode: nil,
+            previousepisode: episode(season: 3),
+            seasons: [
+                season(10, 1, premiere: "2020-01-01"),
+                season(20, 2, premiere: "2022-01-01"),
+                season(30, 3, premiere: "2025-01-01"),
+                season(40, 4, premiere: "2027-01-01"),
+                season(50, 5, premiere: nil),
+            ]
+        )
+
+        let ids = TVMazeClient.relevantSeasonIDs(of: show, now: .iso("2026-11-01T12:00:00Z"))
+
+        #expect(ids == [30, 40])
+    }
+
+    @Test func mergedEpisodesAreUniqueAndOrdered() {
+        let early = Episode.sample(id: 1, airstamp: .iso("2026-01-01T00:00:00Z"))
+        let late = Episode.sample(id: 2, airstamp: .iso("2026-02-01T00:00:00Z"))
+
+        #expect(TVMazeClient.merged([late, early, late]) == [early, late])
     }
 
     @Test func retriesRateLimitedRequestsWithBackoff() async throws {

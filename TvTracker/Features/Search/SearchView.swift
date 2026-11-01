@@ -6,6 +6,7 @@ import TrackerKit
 struct SearchView: View {
     @Environment(ShowSearch.self) private var search
     @Environment(ShowLibrary.self) private var library
+    @Environment(EpisodeNotifications.self) private var notifications
     @Query private var trackedShows: [TrackedShow]
 
     var body: some View {
@@ -61,7 +62,11 @@ struct SearchView: View {
             Section {
                 ForEach(results) { details in
                     SearchResultRow(details: details, trackedShow: tracked[details.id]) { status in
-                        Task { _ = await library.track(details, as: status) }
+                        Task {
+                            _ = await library.track(details, as: status)
+                            // Ask for alert permission at the moment it's clearly useful.
+                            await notifications.requestAuthorizationIfNeeded()
+                        }
                     }
                 }
             } footer: {

@@ -86,6 +86,34 @@ public struct ReleaseFormatter: Sendable {
         return String(localized: "\(days) at \(formatted)", bundle: .module, locale: locale)
     }
 
+    /// The release time on its own, such as "9:00 PM", or `nil` for date-only releases.
+    public func timeOfDay(for episode: Episode) -> String? {
+        episode.hasAirtime ? episode.airstamp.formatted(timeStyle) : nil
+    }
+
+    /// A heading for a calendar period: "November 2026", "Nov 1 – 7, 2026" or "Sunday, November 1".
+    public func title(forPeriodContaining date: Date, scope: EpisodeCalendar.Scope) -> String {
+        switch scope {
+        case .month:
+            return date.formatted(dateStyle.month(.wide).year())
+        case .week:
+            let interval = EpisodeCalendar(calendar: calendar).interval(containing: date, scope: .week)
+            let lastDay = interval.end.addingTimeInterval(-1)
+            var style = Date.IntervalFormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
+                .month(.abbreviated).day()
+            if !calendar.isDate(interval.start, equalTo: now, toGranularity: .year)
+                || !calendar.isDate(lastDay, equalTo: now, toGranularity: .year)
+            {
+                style = style.year()
+            }
+            return (interval.start..<lastDay).formatted(style)
+        case .day:
+            var style = dateStyle.weekday(.wide).month(.wide).day()
+            if !calendar.isDate(date, equalTo: now, toGranularity: .year) { style = style.year() }
+            return date.formatted(style)
+        }
+    }
+
     // MARK: - Helpers
 
     private var dateStyle: Date.FormatStyle {

@@ -36,6 +36,7 @@
                     var result = show
                     result.nextEpisode = nil
                     result.previousEpisode = nil
+                    result.episodes = []
                     return result
                 }
         }
@@ -56,34 +57,31 @@
             number: Int
         ) -> ShowDetails {
             let today = calendar.startOfDay(for: referenceDate)
-            let nextEpisode: Episode? = daysFromNow.flatMap { days in
-                guard let day = calendar.date(byAdding: .day, value: days, to: today) else { return nil }
+            // A weekly season around the next release: three aired episodes and five upcoming.
+            // Shows without a next release only have the episode that aired last week.
+            let anchor = calendar.date(byAdding: .day, value: daysFromNow ?? -7, to: today) ?? today
+            let offsets = daysFromNow == nil ? [0] : Array(-3...5)
+            let episodes = offsets.compactMap { weeks -> Episode? in
+                let episodeNumber = number + (daysFromNow == nil ? -1 : weeks)
+                guard episodeNumber >= 1,
+                    let day = calendar.date(byAdding: .day, value: weeks * 7, to: anchor)
+                else { return nil }
                 // Date-only releases are pinned to noon so the published date is the same everywhere.
                 let airstamp = calendar.date(bySettingHour: hour ?? 12, minute: 0, second: 0, of: day) ?? day
                 return Episode(
-                    id: id * 100 + number,
-                    name: "Chapter \(number)",
+                    id: id * 100 + episodeNumber,
+                    name: "Chapter \(episodeNumber)",
                     season: season,
-                    number: number,
+                    number: episodeNumber,
                     airstamp: airstamp,
                     airdate: Self.airdate(for: day, calendar: calendar),
                     hasAirtime: hour != nil,
                     runtimeMinutes: 50
                 )
             }
-            let previousDay = calendar.date(byAdding: .day, value: (daysFromNow ?? 0) - 7, to: today) ?? today
-            let previousEpisode = Episode(
-                id: id * 100 + number - 1,
-                name: "Chapter \(number - 1)",
-                season: season,
-                number: number - 1,
-                airstamp: calendar.date(bySettingHour: hour ?? 12, minute: 0, second: 0, of: previousDay)
-                    ?? previousDay,
-                airdate: Self.airdate(for: previousDay, calendar: calendar),
-                hasAirtime: hour != nil,
-                runtimeMinutes: 50
-            )
-            let weekday = calendar.component(.weekday, from: nextEpisode?.airstamp ?? previousEpisode.airstamp)
+            let nextEpisode = daysFromNow == nil ? nil : episodes.first { $0.number == number }
+            let previousEpisode = episodes.last { $0.airstamp < (nextEpisode?.airstamp ?? .distantFuture) }
+            let weekday = calendar.component(.weekday, from: anchor)
             return ShowDetails(
                 id: id,
                 name: name,
@@ -101,13 +99,57 @@
                     timeZoneIdentifier: calendar.timeZone.identifier
                 ),
                 nextEpisode: nextEpisode,
-                previousEpisode: previousEpisode
+                previousEpisode: previousEpisode,
+                episodes: episodes
             )
         }
 
         private static func airdate(for day: Date, calendar: Calendar) -> String {
             let components = calendar.dateComponents([.year, .month, .day], from: day)
             return String(format: "%04d-%02d-%02d", components.year ?? 0, components.month ?? 0, components.day ?? 0)
+        }
+    }
+#endif
+
+#if DEBUG
+    import Synchronization
+
+    /// A notification center that grants permission and keeps alerts in memory, for previews and
+    /// UI tests, so no system permission prompt appears.
+    public final class InMemoryNotificationCenter: NotificationCenterClient {
+        private let state: Mutex<(authorization: NotificationAuthorization, pending: [String: PlannedNotification])>
+
+        public init(authorization: NotificationAuthorization = .authorized) {
+            state = Mutex((authorization, [:]))
+        }
+
+        public var pending: [PlannedNotification] {
+            state.withLock { Array($0.pending.values) }.sorted { $0.fireDate < $1.fireDate }
+        }
+
+        public func authorization() async -> NotificationAuthorization {
+            state.withLock { $0.authorization }
+        }
+
+        public func requestAuthorization() async -> Bool {
+            state.withLock { state in
+                if state.authorization == .notDetermined { state.authorization = .authorized }
+                return state.authorization == .authorized
+            }
+        }
+
+        public func pendingIdentifiers() async -> [String] {
+            state.withLock { Array($0.pending.keys) }
+        }
+
+        public func add(_ notification: PlannedNotification) async throws {
+            state.withLock { $0.pending[notification.id] = notification }
+        }
+
+        public func removePending(identifiers: [String]) {
+            state.withLock { state in
+                for identifier in identifiers { state.pending[identifier] = nil }
+            }
         }
     }
 #endif

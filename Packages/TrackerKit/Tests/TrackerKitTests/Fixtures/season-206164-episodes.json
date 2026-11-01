@@ -1,0 +1,274 @@
+[
+    {
+        "id": 3766439,
+        "url": "https://www.tvmaze.com/episodes/3766439/the-kardashians-8x01-slap-the-s-outta-her",
+        "name": "Slap the S*** Outta Her",
+        "season": 8,
+        "number": 1,
+        "type": "regular",
+        "airdate": "2026-10-08",
+        "airtime": "",
+        "airstamp": "2026-10-08T16:00:00+00:00",
+        "runtime": null,
+        "rating": {
+            "average": 8.5
+        },
+        "image": {
+            "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/645/1612546.jpg",
+            "original": "https://static.tvmaze.com/uploads/images/original_untouched/645/1612546.jpg"
+        },
+        "summary": "<p>The Kardashians are back! Kim, Kris and Khlo\u00e9 head to New York for a major product launch. Back home, Kourtney navigates the fallout from last season and helps Landon Barker achieve an important milestone.</p>",
+        "_links": {
+            "self": {
+                "href": "https://api.tvmaze.com/episodes/3766439"
+            },
+            "show": {
+                "href": "https://api.tvmaze.com/shows/59888",
+                "name": "The Kardashians"
+            }
+        }
+    },
+    {
+        "id": 3768852,
+        "url": "https://www.tvmaze.com/episodes/3768852/the-kardashians-8x02-never-say-never-right",
+        "name": "Never Say Never, Right?",
+        "season": 8,
+        "number": 2,
+        "type": "regular",
+        "airdate": "2026-10-15",
+        "airtime": "",
+        "airstamp": "2026-10-15T16:00:00+00:00",
+        "runtime": null,
+        "rating": {
+            "average": 8
+        },
+        "image": {
+            "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/646/1615438.jpg",
+            "original": "https://static.tvmaze.com/uploads/images/original_untouched/646/1615438.jpg"
+        },
+        "summary": "<p>Khlo\u00e9 expands her brand but may have lost her groove when it comes to men. Kourtney helps Landon grow more independent, and Kim balances negative press with bringing a little magic back into Kris's life.</p>",
+        "_links": {
+            "self": {
+                "href": "https://api.tvmaze.com/episodes/3768852"
+            },
+            "show": {
+                "href": "https://api.tvmaze.com/shows/59888",
+                "name": "The Kardashians"
+            }
+        }
+    },
+    {
+        "id": 3768853,
+        "url": "https://www.tvmaze.com/episodes/3768853/the-kardashians-8x03-she-has-a-vision",
+        "name": "She Has a Vision",
+        "season": 8,
+        "number": 3,
+        "type": "regular",
+        "airdate": "2026-10-22",
+        "airtime": "",
+        "airstamp": "2026-10-22T16:00:00+00:00",
+        "runtime": null,
+        "rating": {
+            "average": 8.5
+        },
+        "image": {
+            "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/647/1617573.jpg",
+            "original": "https://static.tvmaze.com/uploads/images/original_untouched/647/1617573.jpg"
+        },
+        "summary": "<p>While Khlo\u00e9 reflects on her patterns in relationships, Kourtney supports her stepkids through big events in their lives. Kim manifests her dream man while starring in a new film, and Kendall reaches a major life goal: buying her dream home.</p>",
+        "_links": {
+            "self": {
+                "href": "https://api.tvmaze.com/episodes/3768853"
+            },
+            "show": {
+                "href": "https://api.tvmaze.com/shows/59888",
+                "name": "The Kardashians"
+            }
+        }
+    },
+    {
+        "id": 3768854,
+        "url": "https://www.tvmaze.com/episodes/3768854/the-kardashians-8x04-not-a-cheater-not-a-liar",
+        "name": "Not a Cheater, Not a Liar",
+        "season": 8,
+        "number": 4,
+        "type": "regular",
+        "airdate": "2026-10-29",
+        "airtime": "",
+        "airstamp": "2026-10-29T16:00:00+00:00",
+        "runtime": null,
+        "rating": {
+            "average": null
+        },
+        "image": {
+            "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/648/1621172.jpg",
+            "original": "https://static.tvmaze.com/uploads/images/original_untouched/648/1621172.jpg"
+        },
+        "summary": "<p>Kim, Khlo\u00e9 and Kendall juggle busy work projects alongside a health issue, a trip to Vegas, a new snack line and the potential for romance. In Palm Springs, Kourtney and three generations of the Barker family gather to watch Landon.</p>",
+        "_links": {
+            "self": {
+                "href": "https://api.tvmaze.com/episodes/3768854"
+            },
+            "show": {
+                "href": "https://api.tvmaze.com/shows/59888",
+                "name": "The Kardashians"
+            }
+        }
+    },
+    {
+        "id": 3768855,
+        "url": "https://www.tvmaze.com/episodes/3768855/the-kardashians-8x05-dont-try-this-at-home",
+        "name": "Don't Try This at Home",
+        "season": 8,
+        "number": 5,
+        "type": "regular",
+        "airdate": "2026-11-05",
+        "airtime": "",
+        "airstamp": "2026-11-05T17:00:00+00:00",
+        "runtime": null,
+        "rating": {
+            "average": null
+        },
+        "image": null,
+        "summary": "<p>Kim, Kris, and Khlo\u00e9 bond with Kim's co-stars during a trip to Palm Springs before Kim faces her health struggles. Meanwhile, Kourtney continues navigating life with her blended family while overseeing her home construction project.</p>",
+        "_links": {
+            "self": {
+                "href": "https://api.tvmaze.com/episodes/3768855"
+            },
+            "show": {
+                "href": "https://api.tvmaze.com/shows/59888",
+                "name": "The Kardashians"
+            }
+        }
+    },
+    {
+        "id": 3768856,
+        "url": "https://www.tvmaze.com/episodes/3768856/the-kardashians-8x06-blame-the-dead-man",
+        "name": "Blame the Dead Man",
+        "season": 8,
+        "number": 6,
+        "type": "regular",
+        "airdate": "2026-11-12",
+        "airtime": "",
+        "airstamp": "2026-11-12T17:00:00+00:00",
+        "runtime": null,
+        "rating": {
+            "average": null
+        },
+        "image": null,
+        "summary": "<p>Kris is hurt when Kim moves forward with a biography without her longtime manager's guidance, threatening to derail the family Easter celebration in Palm Springs.\u00a0</p>",
+        "_links": {
+            "self": {
+                "href": "https://api.tvmaze.com/episodes/3768856"
+            },
+            "show": {
+                "href": "https://api.tvmaze.com/shows/59888",
+                "name": "The Kardashians"
+            }
+        }
+    },
+    {
+        "id": 3768857,
+        "url": "https://www.tvmaze.com/episodes/3768857/the-kardashians-8x07-episode-7",
+        "name": "Episode 7",
+        "season": 8,
+        "number": 7,
+        "type": "regular",
+        "airdate": "2026-11-19",
+        "airtime": "",
+        "airstamp": "2026-11-19T17:00:00+00:00",
+        "runtime": null,
+        "rating": {
+            "average": null
+        },
+        "image": null,
+        "summary": null,
+        "_links": {
+            "self": {
+                "href": "https://api.tvmaze.com/episodes/3768857"
+            },
+            "show": {
+                "href": "https://api.tvmaze.com/shows/59888",
+                "name": "The Kardashians"
+            }
+        }
+    },
+    {
+        "id": 3768858,
+        "url": "https://www.tvmaze.com/episodes/3768858/the-kardashians-8x08-episode-8",
+        "name": "Episode 8",
+        "season": 8,
+        "number": 8,
+        "type": "regular",
+        "airdate": "2026-11-26",
+        "airtime": "",
+        "airstamp": "2026-11-26T17:00:00+00:00",
+        "runtime": null,
+        "rating": {
+            "average": null
+        },
+        "image": null,
+        "summary": null,
+        "_links": {
+            "self": {
+                "href": "https://api.tvmaze.com/episodes/3768858"
+            },
+            "show": {
+                "href": "https://api.tvmaze.com/shows/59888",
+                "name": "The Kardashians"
+            }
+        }
+    },
+    {
+        "id": 3768860,
+        "url": "https://www.tvmaze.com/episodes/3768860/the-kardashians-8x09-episode-9",
+        "name": "Episode 9",
+        "season": 8,
+        "number": 9,
+        "type": "regular",
+        "airdate": "2026-12-03",
+        "airtime": "",
+        "airstamp": "2026-12-03T17:00:00+00:00",
+        "runtime": null,
+        "rating": {
+            "average": null
+        },
+        "image": null,
+        "summary": null,
+        "_links": {
+            "self": {
+                "href": "https://api.tvmaze.com/episodes/3768860"
+            },
+            "show": {
+                "href": "https://api.tvmaze.com/shows/59888",
+                "name": "The Kardashians"
+            }
+        }
+    },
+    {
+        "id": 3768861,
+        "url": "https://www.tvmaze.com/episodes/3768861/the-kardashians-8x10-episode-10",
+        "name": "Episode 10",
+        "season": 8,
+        "number": 10,
+        "type": "regular",
+        "airdate": "2026-12-10",
+        "airtime": "",
+        "airstamp": "2026-12-10T17:00:00+00:00",
+        "runtime": null,
+        "rating": {
+            "average": null
+        },
+        "image": null,
+        "summary": null,
+        "_links": {
+            "self": {
+                "href": "https://api.tvmaze.com/episodes/3768861"
+            },
+            "show": {
+                "href": "https://api.tvmaze.com/shows/59888",
+                "name": "The Kardashians"
+            }
+        }
+    }
+]

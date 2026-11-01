@@ -11,17 +11,20 @@ public struct TVMazeClient: ShowCatalog {
     private let httpClient: any HTTPClient
     private let maxAttempts: Int
     private let sleep: @Sendable (Duration) async throws -> Void
+    private let now: @Sendable () -> Date
 
     public init(
         baseURL: URL = Self.defaultBaseURL,
         httpClient: any HTTPClient = URLSession.shared,
         maxAttempts: Int = 4,
-        sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+        sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+        now: @escaping @Sendable () -> Date = { .now }
     ) {
         self.baseURL = baseURL
         self.httpClient = httpClient
         self.maxAttempts = max(1, maxAttempts)
         self.sleep = sleep
+        self.now = now
     }
 
     public func searchShows(matching query: String) async throws(CatalogError) -> [ShowDetails] {
@@ -34,15 +37,58 @@ public struct TVMazeClient: ShowCatalog {
         return results.map { ShowDetails($0.show) }
     }
 
+    /// Fetches a show with its next and previous episodes, plus every episode of the seasons
+    /// those belong to and of any announced upcoming season.
     public func show(id: Int) async throws(CatalogError) -> ShowDetails {
         let show: TVMazeShow = try await get(
             "shows/\(id)",
             query: [
                 URLQueryItem(name: "embed[]", value: "nextepisode"),
                 URLQueryItem(name: "embed[]", value: "previousepisode"),
+                URLQueryItem(name: "embed[]", value: "seasons"),
             ]
         )
-        return ShowDetails(show)
+        var details = ShowDetails(show)
+        var episodes: [Episode] = []
+        for seasonID in Self.relevantSeasonIDs(of: show, now: now()) {
+            let seasonEpisodes: [TVMazeEpisode] = try await get("seasons/\(seasonID)/episodes", query: [])
+            episodes += seasonEpisodes.compactMap(Episode.init)
+        }
+        details.episodes = Self.merged(episodes + [details.previousEpisode, details.nextEpisode].compactMap(\.self))
+        return details
+    }
+
+    /// The seasons worth loading for a schedule: the ones holding the previous and next episodes,
+    /// and any that haven't premiered yet. At most the three latest, to bound the request count.
+    static func relevantSeasonIDs(of show: TVMazeShow, now: Date) -> [Int] {
+        let seasons = show.embedded?.seasons ?? []
+        let today = Self.airdateString(for: now)
+        let activeNumbers = Set(
+            [show.embedded?.nextepisode?.season, show.embedded?.previousepisode?.season].compactMap(\.self)
+        )
+        return
+            seasons
+            .filter { season in
+                if let number = season.number, activeNumbers.contains(number) { return true }
+                if let premiere = season.premiereDate, !premiere.isEmpty { return premiere > today }
+                return false
+            }
+            .sorted { ($0.number ?? 0) < ($1.number ?? 0) }
+            .suffix(3)
+            .map(\.id)
+    }
+
+    /// Removes duplicates by identifier and sorts by release time.
+    static func merged(_ episodes: [Episode]) -> [Episode] {
+        var seen = Set<Int>()
+        return
+            episodes
+            .filter { seen.insert($0.id).inserted }
+            .sorted { ($0.airstamp, $0.id) < ($1.airstamp, $1.id) }
+    }
+
+    private static func airdateString(for date: Date) -> String {
+        date.formatted(.iso8601.year().month().day().dateSeparator(.dash))
     }
 
     // MARK: - Transport
@@ -51,7 +97,9 @@ public struct TVMazeClient: ShowCatalog {
         _ path: String,
         query: [URLQueryItem]
     ) async throws(CatalogError) -> Response {
-        var request = URLRequest(url: baseURL.appending(path: path).appending(queryItems: query))
+        var url = baseURL.appending(path: path)
+        if !query.isEmpty { url.append(queryItems: query) }
+        var request = URLRequest(url: url)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         let data = try await send(request)
         do {

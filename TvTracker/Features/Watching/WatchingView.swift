@@ -7,11 +7,13 @@ struct WatchingView: View {
     var findShows: () -> Void
 
     @Environment(ShowLibrary.self) private var library
+    @Environment(AppRouter.self) private var router
     @Query(filter: TrackedShow.predicate(for: .watching), sort: \TrackedShow.name)
     private var shows: [TrackedShow]
 
     var body: some View {
-        NavigationStack {
+        @Bindable var router = router
+        NavigationStack(path: $router.watchingPath) {
             Group {
                 if shows.isEmpty {
                     emptyState
@@ -23,6 +25,7 @@ struct WatchingView: View {
                 }
             }
             .navigationTitle("Watching")
+            .settingsToolbarItem()
             .navigationDestination(for: TrackedShow.self) { show in
                 ShowDetailView(show: show)
             }

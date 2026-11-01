@@ -6,10 +6,19 @@ when each one's next episode comes out.
 - **Watching** groups your shows by when the next episode is released: Today, Tomorrow, each day
   of the coming week, Later, and No Upcoming Episodes. Each row shows the platform, episode number
   and local release time.
+- **Calendar** shows every episode of the shows you're watching by **month**, **week** or **day**.
+  The month grid has a colored dot per episode (by platform). Tap a day to see its episodes; tap a
+  day in the week strip to open it in Day view; swipe or use the arrows to change period.
 - **Watched** lists finished shows and calls out any that have a new episode coming.
 - **Search** finds shows by name. Tap **+** to add to Watching, or touch and hold to add to Watched.
 - **Show details** show the next and last episodes, the weekly slot converted to your time zone,
   and let you override the platform (for example, an FX show you watch on Hulu).
+
+- **Alerts:** by default you get one notification on the day each episode of a show you're
+  watching comes out, saying what time it airs in your current time zone (for example "New episode
+  today at 9:00 PM on HBO."). The gear button opens Settings: turn alerts off, choose the alert
+  time (9:00 AM by default), or switch to an alert at the moment each episode airs. Each show's
+  page has its own Episode Alerts switch.
 
 Swipe right on a row to move a show between Watching and Watched; swipe left to remove it.
 
@@ -29,7 +38,8 @@ Show data comes from the [TVmaze API](https://www.tvmaze.com/api). It was chosen
 - It's free for this use. Data is licensed CC BY-SA, and the app credits TVmaze in Search and on
   every show's detail page as required.
 
-Rate limits (about 20 requests per 10 seconds) are handled with limited concurrency and
+Each refresh loads the show plus every episode of its current (and any announced) season, which
+feeds the calendar and alerts. Rate limits (about 20 requests per 10 seconds) are handled with limited concurrency and
 backoff that honours `Retry-After`.
 
 **Possible addition:** [TMDB](https://developer.themoviedb.org) offers per-country "where to
@@ -49,22 +59,28 @@ Packages/TrackerKit/        All logic, independent of UI
   Networking/               HTTPClient seam, TVmaze client, DTOs and mapping
   Persistence/              Versioned SwiftData schema, migration plan, container
   Library/                  ShowLibrary (add/update/refresh), RefreshPolicy
-  Scheduling/               Release-day grouping, time-zone conversion, date text
+  Notifications/            Alert preferences, pure NotificationPlanner, scheduler over a
+                            NotificationCenterClient seam
+  Scheduling/               Release-day grouping, month/week/day calendar math, date text
   Search/                   Debounced, cancellation-safe search state
   Samples/                  Offline sample catalog for previews and UI tests (DEBUG only)
 TvTrackerUITests/           XCUITest flows plus a screenshot tour
 ```
 
 - **Swift 6** with strict concurrency. The app target defaults to `@MainActor` isolation.
-- **SwiftData** with a `VersionedSchema` and `SchemaMigrationPlan` from day one, so later model
-  changes can migrate users' data safely.
+- **SwiftData** with versioned schemas and a tested migration plan. V2 added season episodes and
+  per-show alerts; migrated shows are refetched so their episodes load.
 - **Observation** (`@Observable`) for `ShowLibrary` and `ShowSearch`, injected through the SwiftUI
   environment; views read persisted data directly with `@Query`.
 - **Liquid Glass**: system tab bar with a search tab and minimize-on-scroll, glass and
   glass-prominent button styles.
 - Shows refresh when the app becomes active, but only those that are stale. Watching shows are
   refreshed after 6 hours or once their known next episode has aired; watched shows after 3 days.
-  Pull to refresh forces an update.
+  Pull to refresh forces an update. A background app refresh task keeps data and alerts current
+  between launches.
+- **Notifications** are local only. iOS allows 64 pending alerts per app, so the soonest 60 are
+  scheduled and the plan is rebuilt whenever shows, settings or the time zone change. Tapping an
+  alert opens the show.
 
 ## Development
 

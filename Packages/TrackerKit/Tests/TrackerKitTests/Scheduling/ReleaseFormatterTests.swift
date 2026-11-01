@@ -68,4 +68,24 @@ struct ReleaseFormatterTests {
         #expect(pacific.description(of: streaming) == "Fridays")
         #expect(pacific.description(of: AiringSlot(weekdays: [], time: nil, timeZoneIdentifier: nil)) == nil)
     }
+
+    @Test func periodTitles() {
+        let thursday = Date.iso("2026-11-05T17:00:00Z")
+        let nextYear = Date.iso("2027-01-05T17:00:00Z")
+        let normalize = { (text: String) in text.replacing("\u{2009}", with: " ") }
+
+        #expect(formatter.title(forPeriodContaining: thursday, scope: .month) == "November 2026")
+        #expect(normalize(formatter.title(forPeriodContaining: thursday, scope: .week)) == "Nov 1 – 7")
+        #expect(normalize(formatter.title(forPeriodContaining: nextYear, scope: .week)) == "Jan 3 – 9, 2027")
+        #expect(formatter.title(forPeriodContaining: thursday, scope: .day) == "Thursday, November 5")
+        #expect(formatter.title(forPeriodContaining: nextYear, scope: .day) == "Tuesday, January 5, 2027")
+    }
+
+    @Test func timeOfDay() {
+        let timed = Episode.sample(airstamp: .iso("2026-11-06T02:00:00Z"))
+        let dateOnly = Episode.sample(airstamp: .iso("2026-11-06T12:00:00Z"), hasAirtime: false)
+
+        #expect(formatter.timeOfDay(for: timed)?.replacing("\u{202F}", with: " ") == "9:00 PM")
+        #expect(formatter.timeOfDay(for: dateOnly) == nil)
+    }
 }

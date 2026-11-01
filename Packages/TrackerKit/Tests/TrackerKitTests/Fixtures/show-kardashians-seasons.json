@@ -1,0 +1,362 @@
+{
+    "id": 59888,
+    "url": "https://www.tvmaze.com/shows/59888/the-kardashians",
+    "name": "The Kardashians",
+    "type": "Reality",
+    "language": "English",
+    "genres": [
+        "Drama",
+        "Family"
+    ],
+    "status": "Running",
+    "runtime": null,
+    "averageRuntime": 47,
+    "premiered": "2022-04-14",
+    "ended": null,
+    "officialSite": "https://www.hulu.com/series/the-kardashians",
+    "schedule": {
+        "time": "",
+        "days": [
+            "Thursday"
+        ]
+    },
+    "rating": {
+        "average": 3.1
+    },
+    "weight": 98,
+    "network": null,
+    "webChannel": {
+        "id": 2,
+        "name": "Hulu",
+        "country": {
+            "name": "United States",
+            "code": "US",
+            "timezone": "America/New_York"
+        },
+        "officialSite": "https://www.hulu.com/"
+    },
+    "dvdCountry": null,
+    "externals": {
+        "tvrage": null,
+        "thetvdb": 414093,
+        "imdb": "tt15791630"
+    },
+    "image": {
+        "medium": "https://static.tvmaze.com/uploads/images/medium_portrait/642/1605813.jpg",
+        "original": "https://static.tvmaze.com/uploads/images/original_untouched/642/1605813.jpg"
+    },
+    "summary": "<p>Just when you think life can't get any faster in the Kardashian-Jenner family, they punch it into overdrive. From the big screen to baby bliss, the family continues to defy expectations in all their endeavors. Cameras roll as Kourtney, Kim, Khlo\u00e9, Kendall, and Kylie navigate contentious sister dynamics, all under the watchful eye of everyone's favorite matriarch, Kris.</p>",
+    "updated": 1793252171,
+    "_links": {
+        "self": {
+            "href": "https://api.tvmaze.com/shows/59888"
+        },
+        "previousepisode": {
+            "href": "https://api.tvmaze.com/episodes/3768854",
+            "name": "Not a Cheater, Not a Liar"
+        },
+        "nextepisode": {
+            "href": "https://api.tvmaze.com/episodes/3768855",
+            "name": "Don't Try This at Home"
+        }
+    },
+    "_embedded": {
+        "nextepisode": {
+            "id": 3768855,
+            "url": "https://www.tvmaze.com/episodes/3768855/the-kardashians-8x05-dont-try-this-at-home",
+            "name": "Don't Try This at Home",
+            "season": 8,
+            "number": 5,
+            "type": "regular",
+            "airdate": "2026-11-05",
+            "airtime": "",
+            "airstamp": "2026-11-05T17:00:00+00:00",
+            "runtime": null,
+            "rating": {
+                "average": null
+            },
+            "image": null,
+            "summary": "<p>Kim, Kris, and Khlo\u00e9 bond with Kim's co-stars during a trip to Palm Springs before Kim faces her health struggles. Meanwhile, Kourtney continues navigating life with her blended family while overseeing her home construction project.</p>",
+            "_links": {
+                "self": {
+                    "href": "https://api.tvmaze.com/episodes/3768855"
+                },
+                "show": {
+                    "href": "https://api.tvmaze.com/shows/59888",
+                    "name": "The Kardashians"
+                }
+            }
+        },
+        "previousepisode": {
+            "id": 3768854,
+            "url": "https://www.tvmaze.com/episodes/3768854/the-kardashians-8x04-not-a-cheater-not-a-liar",
+            "name": "Not a Cheater, Not a Liar",
+            "season": 8,
+            "number": 4,
+            "type": "regular",
+            "airdate": "2026-10-29",
+            "airtime": "",
+            "airstamp": "2026-10-29T16:00:00+00:00",
+            "runtime": null,
+            "rating": {
+                "average": null
+            },
+            "image": {
+                "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/648/1621172.jpg",
+                "original": "https://static.tvmaze.com/uploads/images/original_untouched/648/1621172.jpg"
+            },
+            "summary": "<p>Kim, Khlo\u00e9 and Kendall juggle busy work projects alongside a health issue, a trip to Vegas, a new snack line and the potential for romance. In Palm Springs, Kourtney and three generations of the Barker family gather to watch Landon.</p>",
+            "_links": {
+                "self": {
+                    "href": "https://api.tvmaze.com/episodes/3768854"
+                },
+                "show": {
+                    "href": "https://api.tvmaze.com/shows/59888",
+                    "name": "The Kardashians"
+                }
+            }
+        },
+        "seasons": [
+            {
+                "id": 133977,
+                "url": "https://www.tvmaze.com/seasons/133977/the-kardashians-season-1",
+                "number": 1,
+                "name": "",
+                "episodeOrder": 10,
+                "premiereDate": "2022-04-14",
+                "endDate": "2022-06-16",
+                "network": null,
+                "webChannel": {
+                    "id": 2,
+                    "name": "Hulu",
+                    "country": {
+                        "name": "United States",
+                        "code": "US",
+                        "timezone": "America/New_York"
+                    },
+                    "officialSite": "https://www.hulu.com/"
+                },
+                "image": {
+                    "medium": "https://static.tvmaze.com/uploads/images/medium_portrait/420/1052031.jpg",
+                    "original": "https://static.tvmaze.com/uploads/images/original_untouched/420/1052031.jpg"
+                },
+                "summary": null,
+                "_links": {
+                    "self": {
+                        "href": "https://api.tvmaze.com/seasons/133977"
+                    }
+                }
+            },
+            {
+                "id": 140516,
+                "url": "https://www.tvmaze.com/seasons/140516/the-kardashians-season-2",
+                "number": 2,
+                "name": "",
+                "episodeOrder": 10,
+                "premiereDate": "2022-09-22",
+                "endDate": "2023-04-13",
+                "network": null,
+                "webChannel": {
+                    "id": 2,
+                    "name": "Hulu",
+                    "country": {
+                        "name": "United States",
+                        "code": "US",
+                        "timezone": "America/New_York"
+                    },
+                    "officialSite": "https://www.hulu.com/"
+                },
+                "image": {
+                    "medium": "https://static.tvmaze.com/uploads/images/medium_portrait/420/1052032.jpg",
+                    "original": "https://static.tvmaze.com/uploads/images/original_untouched/420/1052032.jpg"
+                },
+                "summary": null,
+                "_links": {
+                    "self": {
+                        "href": "https://api.tvmaze.com/seasons/140516"
+                    }
+                }
+            },
+            {
+                "id": 147345,
+                "url": "https://www.tvmaze.com/seasons/147345/the-kardashians-season-3",
+                "number": 3,
+                "name": "",
+                "episodeOrder": 10,
+                "premiereDate": "2023-05-25",
+                "endDate": "2023-07-27",
+                "network": null,
+                "webChannel": {
+                    "id": 2,
+                    "name": "Hulu",
+                    "country": {
+                        "name": "United States",
+                        "code": "US",
+                        "timezone": "America/New_York"
+                    },
+                    "officialSite": "https://www.hulu.com/"
+                },
+                "image": {
+                    "medium": "https://static.tvmaze.com/uploads/images/medium_portrait/467/1168264.jpg",
+                    "original": "https://static.tvmaze.com/uploads/images/original_untouched/467/1168264.jpg"
+                },
+                "summary": null,
+                "_links": {
+                    "self": {
+                        "href": "https://api.tvmaze.com/seasons/147345"
+                    }
+                }
+            },
+            {
+                "id": 152349,
+                "url": "https://www.tvmaze.com/seasons/152349/the-kardashians-season-4",
+                "number": 4,
+                "name": "",
+                "episodeOrder": 10,
+                "premiereDate": "2023-09-28",
+                "endDate": "2023-11-30",
+                "network": null,
+                "webChannel": {
+                    "id": 2,
+                    "name": "Hulu",
+                    "country": {
+                        "name": "United States",
+                        "code": "US",
+                        "timezone": "America/New_York"
+                    },
+                    "officialSite": "https://www.hulu.com/"
+                },
+                "image": {
+                    "medium": "https://static.tvmaze.com/uploads/images/medium_portrait/508/1270338.jpg",
+                    "original": "https://static.tvmaze.com/uploads/images/original_untouched/508/1270338.jpg"
+                },
+                "summary": null,
+                "_links": {
+                    "self": {
+                        "href": "https://api.tvmaze.com/seasons/152349"
+                    }
+                }
+            },
+            {
+                "id": 152350,
+                "url": "https://www.tvmaze.com/seasons/152350/the-kardashians-season-5",
+                "number": 5,
+                "name": "",
+                "episodeOrder": 10,
+                "premiereDate": "2024-05-23",
+                "endDate": "2024-07-25",
+                "network": null,
+                "webChannel": {
+                    "id": 2,
+                    "name": "Hulu",
+                    "country": {
+                        "name": "United States",
+                        "code": "US",
+                        "timezone": "America/New_York"
+                    },
+                    "officialSite": "https://www.hulu.com/"
+                },
+                "image": {
+                    "medium": "https://static.tvmaze.com/uploads/images/medium_portrait/520/1300764.jpg",
+                    "original": "https://static.tvmaze.com/uploads/images/original_untouched/520/1300764.jpg"
+                },
+                "summary": null,
+                "_links": {
+                    "self": {
+                        "href": "https://api.tvmaze.com/seasons/152350"
+                    }
+                }
+            },
+            {
+                "id": 173231,
+                "url": "https://www.tvmaze.com/seasons/173231/the-kardashians-season-6",
+                "number": 6,
+                "name": "",
+                "episodeOrder": 10,
+                "premiereDate": "2025-02-06",
+                "endDate": "2025-04-10",
+                "network": null,
+                "webChannel": {
+                    "id": 2,
+                    "name": "Hulu",
+                    "country": {
+                        "name": "United States",
+                        "code": "US",
+                        "timezone": "America/New_York"
+                    },
+                    "officialSite": "https://www.hulu.com/"
+                },
+                "image": {
+                    "medium": "https://static.tvmaze.com/uploads/images/medium_portrait/554/1387344.jpg",
+                    "original": "https://static.tvmaze.com/uploads/images/original_untouched/554/1387344.jpg"
+                },
+                "summary": "<p>The Kardashian-Jenners return with a year full of challenges, milestones, and new adventures. With uncertain futures and their past returning to haunt them, Kourtney, Kim, Khlo\u00e9, Kendall, Kylie, and Kris will have to rely on each other as they navigate their roles as moms and businesswomen, to overcome the obstacles that come with their increasingly complicated lives.\u00a0</p>",
+                "_links": {
+                    "self": {
+                        "href": "https://api.tvmaze.com/seasons/173231"
+                    }
+                }
+            },
+            {
+                "id": 173232,
+                "url": "https://www.tvmaze.com/seasons/173232/the-kardashians-season-7",
+                "number": 7,
+                "name": "",
+                "episodeOrder": 10,
+                "premiereDate": "2025-10-23",
+                "endDate": "2025-12-25",
+                "network": null,
+                "webChannel": {
+                    "id": 2,
+                    "name": "Hulu",
+                    "country": {
+                        "name": "United States",
+                        "code": "US",
+                        "timezone": "America/New_York"
+                    },
+                    "officialSite": "https://www.hulu.com/"
+                },
+                "image": {
+                    "medium": "https://static.tvmaze.com/uploads/images/medium_portrait/591/1479320.jpg",
+                    "original": "https://static.tvmaze.com/uploads/images/original_untouched/591/1479320.jpg"
+                },
+                "summary": null,
+                "_links": {
+                    "self": {
+                        "href": "https://api.tvmaze.com/seasons/173232"
+                    }
+                }
+            },
+            {
+                "id": 206164,
+                "url": "https://www.tvmaze.com/seasons/206164/the-kardashians-season-8",
+                "number": 8,
+                "name": "",
+                "episodeOrder": 10,
+                "premiereDate": "2026-10-08",
+                "endDate": "2026-12-10",
+                "network": null,
+                "webChannel": {
+                    "id": 2,
+                    "name": "Hulu",
+                    "country": {
+                        "name": "United States",
+                        "code": "US",
+                        "timezone": "America/New_York"
+                    },
+                    "officialSite": "https://www.hulu.com/"
+                },
+                "image": {
+                    "medium": "https://static.tvmaze.com/uploads/images/medium_portrait/642/1605814.jpg",
+                    "original": "https://static.tvmaze.com/uploads/images/original_untouched/642/1605814.jpg"
+                },
+                "summary": "<p>This season is all about love, reinvention, and what comes next. Kris, Kourtney, Kim, Khlo\u00e9, Kendall, and Kylie balance empire-building with something far more personal, from unexpected sparks and new relationships, to healing old wounds and embracing independence. As the family steps into this new era, they'll discover that love, whether it's self-love, family, or something new, might be the most powerful journey of all.\u00a0</p>",
+                "_links": {
+                    "self": {
+                        "href": "https://api.tvmaze.com/seasons/206164"
+                    }
+                }
+            }
+        ]
+    }
+}

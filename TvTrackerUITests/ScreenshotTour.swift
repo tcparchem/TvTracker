@@ -27,19 +27,32 @@ final class ScreenshotTour: XCTestCase {
         let currentTab = app.tabBars.buttons["Watching"]
         if currentTab.value as? String == "Collapsed" { currentTab.tap() }
 
+        app.tabBars.buttons["Calendar"].tap()
+        XCTAssertTrue(app.staticTexts["periodTitle"].waitForExistence(timeout: 5))
+        snapshot(app, "4-calendar-month")
+        app.segmentedControls.buttons["Week"].tap()
+        snapshot(app, "5-calendar-week")
+        app.segmentedControls.buttons["Day"].tap()
+        snapshot(app, "6-calendar-day")
+
+        app.buttons["settingsButton"].tap()
+        XCTAssertTrue(app.switches["alertsToggle"].waitForExistence(timeout: 5))
+        snapshot(app, "7-settings")
+        app.buttons["closeSettingsButton"].tap()
+
         app.tabBars.buttons["Watched"].tap()
         XCTAssertTrue(app.navigationBars["Watched"].waitForExistence(timeout: 5))
-        snapshot(app, "4-watched")
+        snapshot(app, "8-watched")
 
         app.tabBars.buttons["Search"].tap()
-        snapshot(app, "5-search-empty")
+        snapshot(app, "9-search-empty")
         let searchField = app.searchFields.firstMatch
         searchField.tap()
         searchField.typeText("a")
         let result = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Harbor City")).firstMatch
         XCTAssertTrue(result.waitForExistence(timeout: 5))
         searchField.typeText("\n")
-        snapshot(app, "6-search-results")
+        snapshot(app, "10-search-results")
     }
 
     @MainActor

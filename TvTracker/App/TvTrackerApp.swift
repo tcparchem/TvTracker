@@ -14,5 +14,14 @@ struct TvTrackerApp: App {
                 StoreUnavailableView(error: error)
             }
         }
+        .backgroundTask(.appRefresh(BackgroundRefresh.taskIdentifier)) {
+            await Self.refreshInBackground()
+        }
+    }
+
+    private static func refreshInBackground() async {
+        await BackgroundRefresh.schedule()
+        guard case .success(let dependencies) = dependencies else { return }
+        await dependencies.refreshInBackground()
     }
 }

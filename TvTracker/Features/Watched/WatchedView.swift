@@ -27,6 +27,7 @@ struct WatchedView: View {
                 }
             }
             .navigationTitle("Watched")
+            .settingsToolbarItem()
             .navigationDestination(for: TrackedShow.self) { show in
                 ShowDetailView(show: show)
             }

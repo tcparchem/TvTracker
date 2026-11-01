@@ -2,6 +2,7 @@ import Foundation
 import SwiftData
 import SwiftUI
 import TrackerKit
+import UserNotifications
 
 /// The app's object graph. Everything lives on this device; the only network traffic is reading
 /// public show data from TVmaze.
@@ -9,11 +10,29 @@ final class AppDependencies {
     let modelContainer: ModelContainer
     let library: ShowLibrary
     let search: ShowSearch
+    let preferences: PreferencesStore
+    let notifications: EpisodeNotifications
+    let router = AppRouter()
+    private var notificationDelegate: NotificationDelegate?
 
-    init(modelContainer: ModelContainer, catalog: any ShowCatalog) {
+    init(
+        modelContainer: ModelContainer,
+        catalog: any ShowCatalog,
+        notificationCenter: any NotificationCenterClient,
+        defaults: UserDefaults
+    ) {
         self.modelContainer = modelContainer
         library = ShowLibrary(modelContext: modelContainer.mainContext, catalog: catalog)
         search = ShowSearch(catalog: catalog)
+        preferences = PreferencesStore(defaults: defaults)
+        notifications = EpisodeNotifications(
+            center: notificationCenter,
+            preferences: preferences,
+            modelContext: modelContainer.mainContext
+        )
+        // Any change to the shows or the alert settings can change which alerts are due.
+        library.onChange = { [notifications] in notifications.setNeedsReschedule() }
+        preferences.onChange = { [notifications] in notifications.setNeedsReschedule() }
     }
 
     static func makeForLaunch(arguments: [String] = ProcessInfo.processInfo.arguments) throws -> AppDependencies {
@@ -23,7 +42,29 @@ final class AppDependencies {
             }
         #endif
         configureImageCache()
-        return AppDependencies(modelContainer: try TrackerStore.makeContainer(), catalog: TVMazeClient())
+        let dependencies = AppDependencies(
+            modelContainer: try TrackerStore.makeContainer(),
+            catalog: TVMazeClient(),
+            notificationCenter: SystemNotificationCenter(),
+            defaults: .standard
+        )
+        dependencies.handleNotificationTaps()
+        return dependencies
+    }
+
+    /// Refreshes episode data and alerts while the app is in the background.
+    func refreshInBackground() async {
+        await library.refreshShows()
+        await notifications.reschedule()
+    }
+
+    /// Opens a show when the user taps one of its alerts, and shows alerts while the app is open.
+    private func handleNotificationTaps() {
+        let delegate = NotificationDelegate { [library, router] showID in
+            if let show = library.trackedShow(id: showID) { router.open(show) }
+        }
+        UNUserNotificationCenter.current().delegate = delegate
+        notificationDelegate = delegate
     }
 
     /// Posters are loaded through `URLSession.shared`, so a roomy shared cache keeps them on disk
@@ -33,10 +74,35 @@ final class AppDependencies {
     }
 }
 
+/// Receives taps on episode alerts.
+nonisolated final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate, Sendable {
+    private let openShow: @MainActor @Sendable (Int) -> Void
+
+    init(openShow: @escaping @MainActor @Sendable (Int) -> Void) {
+        self.openShow = openShow
+    }
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        [.banner, .list, .sound]
+    }
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse
+    ) async {
+        let userInfo = response.notification.request.content.userInfo
+        guard let showID = userInfo[SystemNotificationCenter.showIDKey] as? Int else { return }
+        await openShow(showID)
+    }
+}
+
 #if DEBUG
     /// Launch arguments understood by debug builds, used by the UI tests.
     enum LaunchArgument {
-        /// Use an in-memory store and the offline sample catalog.
+        /// Use an in-memory store, the offline sample catalog and in-memory notifications.
         static let uiTesting = "-ui-testing"
         /// Start with the sample shows already tracked.
         static let seedLibrary = "-seed-library"
@@ -46,9 +112,14 @@ final class AppDependencies {
         /// Dependencies backed by an in-memory store and made-up shows, for previews and UI tests.
         static func makeSample(seeded: Bool) throws -> AppDependencies {
             let catalog = SampleCatalog()
+            let defaultsSuite = "TvTracker.sample"
+            let defaults = UserDefaults(suiteName: defaultsSuite) ?? .standard
+            defaults.removePersistentDomain(forName: defaultsSuite)
             let dependencies = AppDependencies(
                 modelContainer: try TrackerStore.makeContainer(inMemory: true),
-                catalog: catalog
+                catalog: catalog,
+                notificationCenter: InMemoryNotificationCenter(),
+                defaults: defaults
             )
             if seeded {
                 let context = dependencies.modelContainer.mainContext
@@ -70,6 +141,9 @@ extension View {
     func appDependencies(_ dependencies: AppDependencies) -> some View {
         environment(dependencies.library)
             .environment(dependencies.search)
+            .environment(dependencies.preferences)
+            .environment(dependencies.notifications)
+            .environment(dependencies.router)
             .modelContainer(dependencies.modelContainer)
     }
 }

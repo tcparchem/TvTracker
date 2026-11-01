@@ -7,6 +7,7 @@ struct ShowDetailView: View {
     let show: TrackedShow
 
     @Environment(ShowLibrary.self) private var library
+    @Environment(PreferencesStore.self) private var preferences
     @Environment(\.dismiss) private var dismiss
     @State private var isConfirmingRemoval = false
     @State private var isRemoving = false
@@ -60,6 +61,16 @@ struct ShowDetailView: View {
                     LabeledContent("Airs", value: description)
                 }
                 LabeledContent("Status", value: show.runStatus.localizedName)
+            }
+
+            Section {
+                Toggle("Episode Alerts", isOn: alertsBinding)
+                    .disabled(show.watchStatus != .watching)
+                    .accessibilityIdentifier("showAlertsToggle")
+            } header: {
+                Text("Notifications")
+            } footer: {
+                Text(alertsFooter)
             }
 
             Section {
@@ -132,6 +143,24 @@ struct ShowDetailView: View {
         } message: {
             Text("It will no longer appear in your lists. You can add it again from Search.")
         }
+    }
+
+    private var alertsBinding: Binding<Bool> {
+        Binding {
+            show.notificationsEnabled && show.watchStatus == .watching
+        } set: { isEnabled in
+            library.setNotificationsEnabled(isEnabled, for: show)
+        }
+    }
+
+    private var alertsFooter: String {
+        guard show.watchStatus == .watching else {
+            return String(localized: "Alerts are sent for shows you're watching.")
+        }
+        guard preferences.notifications.isEnabled else {
+            return String(localized: "New episode alerts are turned off in Settings.")
+        }
+        return String(localized: "Get an alert on the day each new episode comes out.")
     }
 
     private var statusBinding: Binding<WatchStatus> {

@@ -120,7 +120,8 @@ extension ShowDetails {
         name: String = "Sample Show",
         platform: Platform? = Platform(name: "Netflix", kind: .streaming),
         nextEpisode: Episode? = nil,
-        previousEpisode: Episode? = nil
+        previousEpisode: Episode? = nil,
+        episodes: [Episode] = []
     ) -> ShowDetails {
         ShowDetails(
             id: id,
@@ -135,7 +136,8 @@ extension ShowDetails {
             webURL: URL(string: "https://example.com/show"),
             airingSlot: AiringSlot(weekdays: [5], time: "21:00", timeZoneIdentifier: "America/New_York"),
             nextEpisode: nextEpisode,
-            previousEpisode: previousEpisode
+            previousEpisode: previousEpisode,
+            episodes: episodes
         )
     }
 }

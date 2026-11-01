@@ -70,6 +70,8 @@ public struct ShowDetails: Hashable, Sendable, Identifiable {
     public var airingSlot: AiringSlot?
     public var nextEpisode: Episode?
     public var previousEpisode: Episode?
+    /// Episodes of the current and upcoming seasons, in release order. Empty for search results.
+    public var episodes: [Episode]
 
     public init(
         id: Int,
@@ -84,7 +86,8 @@ public struct ShowDetails: Hashable, Sendable, Identifiable {
         webURL: URL?,
         airingSlot: AiringSlot?,
         nextEpisode: Episode?,
-        previousEpisode: Episode?
+        previousEpisode: Episode?,
+        episodes: [Episode] = []
     ) {
         self.id = id
         self.name = name
@@ -99,5 +102,6 @@ public struct ShowDetails: Hashable, Sendable, Identifiable {
         self.airingSlot = airingSlot
         self.nextEpisode = nextEpisode
         self.previousEpisode = previousEpisode
+        self.episodes = episodes
     }
 }

@@ -2,23 +2,22 @@ import SwiftUI
 import TrackerKit
 
 struct RootView: View {
-    enum AppTab: Hashable {
-        case watching
-        case watched
-        case search
-    }
-
     @Environment(ShowLibrary.self) private var library
+    @Environment(EpisodeNotifications.self) private var notifications
+    @Environment(AppRouter.self) private var router
     @Environment(\.scenePhase) private var scenePhase
-    @State private var selection = AppTab.watching
 
     var body: some View {
-        TabView(selection: $selection) {
+        @Bindable var router = router
+        TabView(selection: $router.selectedTab) {
             Tab("Watching", systemImage: "play.tv", value: .watching) {
-                WatchingView(findShows: { selection = .search })
+                WatchingView(findShows: findShows)
+            }
+            Tab("Calendar", systemImage: "calendar", value: .calendar) {
+                CalendarView(findShows: findShows)
             }
             Tab("Watched", systemImage: "checkmark.circle", value: .watched) {
-                WatchedView(findShows: { selection = .search })
+                WatchedView(findShows: findShows)
             }
             Tab(value: .search, role: .search) {
                 SearchView()
@@ -26,10 +25,26 @@ struct RootView: View {
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .task(id: scenePhase) {
-            // Catch up on new episodes whenever the app comes to the foreground.
-            guard scenePhase == .active else { return }
-            await library.refreshShows()
+            switch scenePhase {
+            case .active:
+                // Catch up on new episodes whenever the app comes to the foreground.
+                await library.refreshShows()
+                await notifications.requestAuthorizationIfNeeded()
+                notifications.setNeedsReschedule()
+            case .background:
+                await BackgroundRefresh.schedule()
+            default:
+                break
+            }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in
+            // Alert text includes local times, so it must be rewritten for the new time zone.
+            notifications.setNeedsReschedule()
+        }
+    }
+
+    private func findShows() {
+        router.selectedTab = .search
     }
 }
 

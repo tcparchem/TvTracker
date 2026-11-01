@@ -30,6 +30,7 @@ struct TVMazeShow: Decodable {
     struct Embedded: Decodable {
         var nextepisode: TVMazeEpisode?
         var previousepisode: TVMazeEpisode?
+        var seasons: [TVMazeSeason]?
     }
 
     var id: Int
@@ -60,4 +61,10 @@ struct TVMazeEpisode: Decodable {
     var airtime: String?
     var airstamp: String?
     var runtime: Int?
+}
+
+struct TVMazeSeason: Decodable {
+    var id: Int
+    var number: Int?
+    var premiereDate: String?
 }

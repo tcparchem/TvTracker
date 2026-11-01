@@ -203,4 +203,42 @@ struct ShowLibraryTests {
         #expect(fetched.first?.nextEpisode == next)
         #expect(fetched.first?.airingSlot == ShowDetails.sample().airingSlot)
     }
+
+    @Test func refreshStoresSeasonEpisodes() async throws {
+        let next = Episode.sample(id: 2, airstamp: now.addingTimeInterval(86_400))
+        let episodes = [Episode.sample(id: 1, airstamp: now.addingTimeInterval(-86_400)), next]
+        catalog.setShow(.sample(id: 1, nextEpisode: next, episodes: episodes))
+
+        let show = await library.track(.sample(id: 1), as: .watching)
+
+        #expect(show.episodes == episodes)
+        #expect(show.knownEpisodes.map(\.id) == [1, 2])
+    }
+
+    @Test func knownEpisodesIncludeNextAndPreviousWithoutDuplicates() {
+        let previous = Episode.sample(id: 1, airstamp: now.addingTimeInterval(-86_400))
+        let next = Episode.sample(id: 3, airstamp: now.addingTimeInterval(86_400))
+        let middle = Episode.sample(id: 2, airstamp: now)
+        let show = TrackedShow(
+            details: .sample(id: 1, nextEpisode: next, previousEpisode: previous, episodes: [next, middle]),
+            status: .watching,
+            addedAt: now
+        )
+
+        #expect(show.knownEpisodes.map(\.id) == [1, 2, 3])
+    }
+
+    @Test func changesAreReported() async throws {
+        catalog.setShow(.sample(id: 1))
+        var changes = 0
+        library.onChange = { changes += 1 }
+
+        let show = await library.track(.sample(id: 1), as: .watching)
+        let afterTracking = changes
+        library.setNotificationsEnabled(false, for: show)
+
+        #expect(afterTracking >= 1)
+        #expect(changes == afterTracking + 1)
+        #expect(!show.notificationsEnabled)
+    }
 }

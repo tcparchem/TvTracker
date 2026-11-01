@@ -11,6 +11,8 @@ public final class ShowLibrary {
     public private(set) var isRefreshing = false
     /// The error from the most recent batch refresh, cleared by the next successful one.
     public private(set) var lastRefreshError: CatalogError?
+    /// Called after every saved change, such as to reschedule notifications.
+    @ObservationIgnored public var onChange: (() -> Void)?
 
     @ObservationIgnored private let modelContext: ModelContext
     @ObservationIgnored private let catalog: any ShowCatalog
@@ -73,6 +75,11 @@ public final class ShowLibrary {
     public func setCustomPlatformName(_ name: String?, for show: TrackedShow) {
         let trimmed = name?.trimmingCharacters(in: .whitespacesAndNewlines)
         show.customPlatformName = trimmed?.isEmpty == false ? trimmed : nil
+        save()
+    }
+
+    public func setNotificationsEnabled(_ isEnabled: Bool, for show: TrackedShow) {
+        show.notificationsEnabled = isEnabled
         save()
     }
 
@@ -159,5 +166,6 @@ public final class ShowLibrary {
         } catch {
             logger.error("Couldn't save the library: \(error.localizedDescription)")
         }
+        onChange?()
     }
 }
