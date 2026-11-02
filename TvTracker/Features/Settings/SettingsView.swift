@@ -64,6 +64,8 @@ struct SettingsView: View {
                     Text("At the time you planned to watch an episode, get an alert with a button to mark it watched.")
                 }
 
+                CalendarExportSection()
+
                 if preferences.notifications.isEnabled || preferences.notifications.seasonAlertsEnabled
                     || preferences.notifications.planRemindersEnabled
                 {
@@ -148,6 +150,43 @@ struct SettingsView: View {
         let version = info?["CFBundleShortVersionString"] as? String ?? "1.0"
         let build = info?["CFBundleVersion"] as? String ?? "1"
         return "\(version) (\(build))"
+    }
+}
+
+/// Adds watch plans to the Calendar app.
+private struct CalendarExportSection: View {
+    @Environment(PlanCalendarExporter.self) private var exporter
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        if exporter.isSupported {
+            Section {
+                Toggle(
+                    "Add Plans to Calendar",
+                    isOn: Binding(
+                        get: { exporter.isEnabled },
+                        set: { enabled in Task { await exporter.setEnabled(enabled) } }
+                    )
+                )
+                .accessibilityIdentifier("calendarExportToggle")
+                if exporter.access == .denied {
+                    Label("Calendar access is off for TV Tracker.", systemImage: "calendar.badge.exclamationmark")
+                        .foregroundStyle(.secondary)
+                    Button("Open Settings") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    }
+                }
+                if let error = exporter.lastError {
+                    Label(error, systemImage: "exclamationmark.triangle")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            } footer: {
+                Text(
+                    "Adds your watch plans to a “TV Tracker” calendar in the Calendar app and keeps them up to date. TV Tracker reads only that calendar."
+                )
+            }
+        }
     }
 }
 

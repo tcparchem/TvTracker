@@ -9,6 +9,7 @@ struct RootView: View {
     @Environment(EpisodeNotifications.self) private var notifications
     @Environment(AppRouter.self) private var router
     @Environment(ICloudSync.self) private var iCloudSync
+    @Environment(PlanCalendarExporter.self) private var calendarExporter
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -40,6 +41,8 @@ struct RootView: View {
                 await library.refreshShows()
                 await notifications.requestAuthorizationIfNeeded()
                 notifications.setNeedsReschedule()
+                // Plans may have changed on another device while the app was closed.
+                calendarExporter.setNeedsSync()
             case .background:
                 await BackgroundRefresh.schedule()
             default:
@@ -56,6 +59,7 @@ struct RootView: View {
             // Another device changed the library through iCloud.
             library.mergeDuplicates()
             notifications.setNeedsReschedule()
+            calendarExporter.setNeedsSync()
         }
         .onReceive(NotificationCenter.default.publisher(for: .CKAccountChanged).receive(on: RunLoop.main)) { _ in
             Task { await iCloudSync.refreshStatus() }

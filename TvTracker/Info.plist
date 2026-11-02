@@ -6,6 +6,8 @@
 	<array>
 		<string>com.trevor.TvTracker.refresh</string>
 	</array>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>TV Tracker adds your watch plans to a TV Tracker calendar and keeps them up to date. It reads only that calendar.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>

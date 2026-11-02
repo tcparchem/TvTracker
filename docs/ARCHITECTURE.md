@@ -322,6 +322,13 @@ A `WatchPlan` is the time when the user plans to watch an episode. `TrackedShow.
 - A plan keeps a copy of the season, number, and title of the episode. Thus, it shows correctly if the episode list is not loaded.
 - Any view can open the planner sheet through the `\.planEpisode` environment action. `RootView` installs the sheet with `.watchPlanner()`.
 
+`PlanCalendarExporter` copies plans into a "TV Tracker" calendar with EventKit. The user turns it on in Settings. It must have full calendar access, because EventKit cannot change or delete events with write-only access.
+
+- `CalendarSync.drafts(for:in:)` makes one event for each plan from 30 days ago to 2 years ahead. The event URL is `tvtracker://plan/<planID>`.
+- `CalendarSync.actions(desired:existing:)` compares the events with the plans. It creates, updates, and deletes events. It removes duplicate events that two devices made for one plan. It does not change events that the user made.
+- The exporter syncs after each library change, each preference change, each remote change, and each time the app becomes active.
+- When the user turns the export off, the exporter removes the plan events. It keeps the calendar.
+
 `EpisodeCalendar.entries(...)` combines releases and plans into `CalendarEntry` values for each day. The `kinds` parameter selects releases, plans, or both. Releases come only from shows with the status `watching`. Plans come from all shows.
 
 ## Calendar and dates

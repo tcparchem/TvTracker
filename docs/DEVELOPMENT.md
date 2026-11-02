@@ -157,6 +157,22 @@ Do these steps for each visual change:
 
 NOTE: The error `CKAccountStatusNoAccount` in the log is correct when no iCloud account is signed in. The app then keeps the data on the device.
 
+## Test the calendar export
+
+1. Grant calendar access to the app on the simulator:
+
+   ```bash
+   xcrun simctl privacy booted grant calendar com.trevor.TvTracker
+   ```
+
+2. Launch the app with sample data and the calendar export:
+
+   ```bash
+   xcrun simctl launch booted com.trevor.TvTracker -ui-testing -seed-library -calendar-export
+   ```
+
+3. Open the Calendar app on the simulator. Make sure that the "TV Tracker" calendar shows the two sample plans.
+
 ## Problems and remedies
 
 | Problem | Cause | Remedy |

@@ -15,6 +15,7 @@ final class AppDependencies {
     let notifications: EpisodeNotifications
     let router = AppRouter()
     let iCloudSync: ICloudSync
+    let calendarExporter: PlanCalendarExporter
     #if DEBUG
         /// Every TVmaze request, for the developer menu.
         let networkLog: NetworkLog
@@ -27,7 +28,8 @@ final class AppDependencies {
         notificationCenter: any NotificationCenterClient,
         defaults: UserDefaults,
         networkLog: NetworkLog? = nil,
-        syncsWithICloud: Bool = false
+        syncsWithICloud: Bool = false,
+        exportsToCalendar: Bool = false
     ) {
         iCloudSync = ICloudSync(isEnabled: syncsWithICloud)
         #if DEBUG
@@ -43,9 +45,21 @@ final class AppDependencies {
             preferences: preferences,
             modelContext: modelContainer.mainContext
         )
-        // Any change to the shows or the alert settings can change which alerts are due.
-        library.onChange = { [notifications] in notifications.setNeedsReschedule() }
-        preferences.onChange = { [notifications] in notifications.setNeedsReschedule() }
+        calendarExporter = PlanCalendarExporter(
+            modelContext: modelContainer.mainContext,
+            preferences: preferences,
+            defaults: defaults,
+            isSupported: exportsToCalendar
+        )
+        // Any change to the shows or the settings can change which alerts and calendar events are due.
+        library.onChange = { [notifications, calendarExporter] in
+            notifications.setNeedsReschedule()
+            calendarExporter.setNeedsSync()
+        }
+        preferences.onChange = { [notifications, calendarExporter] in
+            notifications.setNeedsReschedule()
+            calendarExporter.setNeedsSync()
+        }
         library.onShowEvents = { [notifications] events in
             Task { await notifications.deliver(events) }
         }
@@ -54,7 +68,10 @@ final class AppDependencies {
     static func makeForLaunch(arguments: [String] = ProcessInfo.processInfo.arguments) throws -> AppDependencies {
         #if DEBUG
             if arguments.contains(LaunchArgument.uiTesting) {
-                return try makeSample(seeded: arguments.contains(LaunchArgument.seedLibrary))
+                return try makeSample(
+                    seeded: arguments.contains(LaunchArgument.seedLibrary),
+                    exportsToCalendar: arguments.contains(LaunchArgument.calendarExport)
+                )
             }
         #endif
         configureImageCache()
@@ -75,7 +92,8 @@ final class AppDependencies {
             notificationCenter: SystemNotificationCenter(),
             defaults: .standard,
             networkLog: networkLog,
-            syncsWithICloud: true
+            syncsWithICloud: true,
+            exportsToCalendar: true
         )
         dependencies.handleNotificationTaps()
         return dependencies
@@ -155,15 +173,18 @@ nonisolated final class NotificationDelegate: NSObject, UNUserNotificationCenter
         static let uiTesting = "-ui-testing"
         /// Start with the sample shows already tracked.
         static let seedLibrary = "-seed-library"
+        /// Export watch plans to the real Calendar app, for checking EventKit on a simulator.
+        static let calendarExport = "-calendar-export"
     }
 
     extension AppDependencies {
         /// Dependencies backed by an in-memory store and made-up shows, for previews and UI tests.
-        static func makeSample(seeded: Bool) throws -> AppDependencies {
+        static func makeSample(seeded: Bool, exportsToCalendar: Bool = false) throws -> AppDependencies {
             let catalog = SampleCatalog()
             let defaultsSuite = "TvTracker.sample"
             let defaults = UserDefaults(suiteName: defaultsSuite) ?? .standard
             defaults.removePersistentDomain(forName: defaultsSuite)
+            if exportsToCalendar { defaults.set(true, forKey: PlanCalendarExporter.enabledKey) }
             // View choices kept in standard defaults, such as calendar filters, start fresh too.
             for key in ["calendar.showsReleases", "calendar.showsPlans"] {
                 UserDefaults.standard.removeObject(forKey: key)
@@ -173,7 +194,8 @@ nonisolated final class NotificationDelegate: NSObject, UNUserNotificationCenter
                 catalog: catalog,
                 notificationCenter: InMemoryNotificationCenter(),
                 defaults: defaults,
-                networkLog: .sample()
+                networkLog: .sample(),
+                exportsToCalendar: exportsToCalendar
             )
             if seeded {
                 try catalog.seedLibrary(in: dependencies.modelContainer.mainContext)
@@ -191,6 +213,7 @@ extension View {
             .environment(dependencies.notifications)
             .environment(dependencies.router)
             .environment(dependencies.iCloudSync)
+            .environment(dependencies.calendarExporter)
             .environment(\.showCatalog, dependencies.catalog)
             .modelContainer(dependencies.modelContainer)
             .debugEnvironment(dependencies)
