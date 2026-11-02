@@ -314,6 +314,23 @@ flowchart TD
 - Views use `EpisodeText.title(code:name:hidesName:)`. A hidden title shows only the episode code.
 - `EpisodeNotifications` gives `hiddenEpisodeIDs` to `NotificationPlanner`. Thus, alerts on the Lock Screen do not show spoiler titles.
 
+## Siri, Shortcuts, and Spotlight
+
+The app target defines App Intents in `TvTracker/Intents`:
+
+| Intent | Result |
+| --- | --- |
+| `WhatsOnTonightIntent` | Today's new episodes and plans that the user did not watch |
+| `NextEpisodeIntent` | The next episode of a show, or when it comes out |
+| `MarkNextEpisodeWatchedIntent` | Marks the next episode as watched |
+| `OpenShowIntent` | Opens the show page, for example from Spotlight |
+
+- `ShowEntity` is an `AppEntity` and an `IndexedEntity`. `ShowEntityQuery` finds shows by name.
+- `TvTrackerShortcuts` gives the Siri phrases. They operate without setup.
+- `AppDependencyManager` gives `ShowLibrary`, `PreferencesStore`, and `AppRouter` to the intents.
+- `IntentAnswers` in TrackerKit makes all of the answer text. Thus, unit tests can examine the text.
+- Each time the app becomes active, `ShowIndexing` updates Spotlight and the show names for Siri.
+
 ## Watch plans
 
 A `WatchPlan` is the time when the user plans to watch an episode. `TrackedShow.watchPlans` holds the plans of a show, with a maximum of one plan for each episode.
@@ -359,6 +376,8 @@ A `WatchPlan` is the time when the user plans to watch an episode. `TrackedShow.
 | `UNCalendarNotificationTrigger` | <https://developer.apple.com/documentation/usernotifications/uncalendarnotificationtrigger> |
 | Notification permission | <https://developer.apple.com/documentation/usernotifications/asking-permission-to-use-notifications> |
 | Background Tasks | <https://developer.apple.com/documentation/backgroundtasks> |
+| App Intents | <https://developer.apple.com/documentation/appintents> |
+| EventKit | <https://developer.apple.com/documentation/eventkit> |
 | SwiftUI `backgroundTask` | <https://developer.apple.com/documentation/swiftui/scene/backgroundtask(_:action:)> |
 | Swift Testing | <https://developer.apple.com/documentation/testing> |
 | UI tests (XCUIAutomation) | <https://developer.apple.com/documentation/xcuiautomation> |

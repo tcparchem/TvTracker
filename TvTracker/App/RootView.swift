@@ -43,6 +43,9 @@ struct RootView: View {
                 notifications.setNeedsReschedule()
                 // Plans may have changed on another device while the app was closed.
                 calendarExporter.setNeedsSync()
+                if !ProcessInfo.processInfo.arguments.contains("-ui-testing") {
+                    await ShowIndexing.update(with: library)
+                }
             case .background:
                 await BackgroundRefresh.schedule()
             default:

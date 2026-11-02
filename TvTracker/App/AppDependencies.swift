@@ -1,3 +1,4 @@
+import AppIntents
 import Foundation
 import SwiftData
 import SwiftUI
@@ -96,7 +97,18 @@ final class AppDependencies {
             exportsToCalendar: true
         )
         dependencies.handleNotificationTaps()
+        dependencies.registerIntentDependencies()
         return dependencies
+    }
+
+    /// Lets Siri and Shortcuts reach the library, settings and navigation.
+    private func registerIntentDependencies() {
+        let library = library
+        let preferences = preferences
+        let router = router
+        AppDependencyManager.shared.add { library }
+        AppDependencyManager.shared.add { preferences }
+        AppDependencyManager.shared.add { router }
     }
 
     /// Refreshes episode data and alerts while the app is in the background.

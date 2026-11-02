@@ -46,6 +46,13 @@ public final class ShowLibrary {
         return (try? modelContext.fetch(descriptor))?.min(by: Self.isKeptBefore)
     }
 
+    /// Every tracked show once, by name.
+    public func allShows() -> [TrackedShow] {
+        let shows = (try? modelContext.fetch(FetchDescriptor<TrackedShow>(sortBy: [SortDescriptor(\.name)]))) ?? []
+        var seen = Set<Int>()
+        return shows.filter { seen.insert($0.showID).inserted }
+    }
+
     // MARK: - Sync
 
     /// Merges shows that two devices both added before they synced, keeping one record per show.
