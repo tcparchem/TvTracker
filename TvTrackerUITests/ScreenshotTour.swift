@@ -81,6 +81,10 @@ final class ScreenshotTour: XCTestCase {
         snapshot(app, "8g-network-request")
         app.navigationBars.buttons["BackButton"].tap()
         app.navigationBars.buttons["BackButton"].tap()
+        app.buttons["widgetPreviewLink"].tap()
+        XCTAssertTrue(app.navigationBars["Widget Preview"].waitForExistence(timeout: 5))
+        snapshot(app, "8h-widget-preview")
+        app.navigationBars.buttons["BackButton"].tap()
         app.navigationBars.buttons["BackButton"].tap()
         app.buttons["closeSettingsButton"].tap()
 

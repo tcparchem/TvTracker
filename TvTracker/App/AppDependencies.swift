@@ -17,6 +17,7 @@ final class AppDependencies {
     let router = AppRouter()
     let iCloudSync: ICloudSync
     let calendarExporter: PlanCalendarExporter
+    let widgets: WidgetRefresher
     #if DEBUG
         /// Every TVmaze request, for the developer menu.
         let networkLog: NetworkLog
@@ -52,10 +53,13 @@ final class AppDependencies {
             defaults: defaults,
             isSupported: exportsToCalendar
         )
-        // Any change to the shows or the settings can change which alerts and calendar events are due.
-        library.onChange = { [notifications, calendarExporter] in
+        widgets = WidgetRefresher(library: library, store: WidgetStore.shared())
+        // Any change to the shows or the settings can change which alerts, calendar events and widget
+        // items are due.
+        library.onChange = { [notifications, calendarExporter, widgets] in
             notifications.setNeedsReschedule()
             calendarExporter.setNeedsSync()
+            widgets.setNeedsUpdate()
         }
         preferences.onChange = { [notifications, calendarExporter] in
             notifications.setNeedsReschedule()
@@ -226,6 +230,7 @@ extension View {
             .environment(dependencies.router)
             .environment(dependencies.iCloudSync)
             .environment(dependencies.calendarExporter)
+            .environment(\.widgetRefresher, dependencies.widgets)
             .environment(\.showCatalog, dependencies.catalog)
             .modelContainer(dependencies.modelContainer)
             .debugEnvironment(dependencies)
@@ -244,4 +249,8 @@ extension View {
 extension EnvironmentValues {
     /// Where on-demand show data, such as the episode guide, comes from.
     @Entry var showCatalog: any ShowCatalog = TVMazeClient()
+}
+
+extension EnvironmentValues {
+    @Entry var widgetRefresher: WidgetRefresher? = nil
 }

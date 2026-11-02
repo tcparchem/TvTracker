@@ -10,6 +10,7 @@ struct RootView: View {
     @Environment(AppRouter.self) private var router
     @Environment(ICloudSync.self) private var iCloudSync
     @Environment(PlanCalendarExporter.self) private var calendarExporter
+    @Environment(\.widgetRefresher) private var widgets
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -37,12 +38,14 @@ struct RootView: View {
         .task(id: scenePhase) {
             switch scenePhase {
             case .active:
-                // Catch up on new episodes whenever the app comes to the foreground.
+                // Apply episodes marked watched in a widget, then catch up on new episodes.
+                widgets?.applyWidgetChanges()
                 await library.refreshShows()
                 await notifications.requestAuthorizationIfNeeded()
                 notifications.setNeedsReschedule()
                 // Plans may have changed on another device while the app was closed.
                 calendarExporter.setNeedsSync()
+                widgets?.setNeedsUpdate()
                 if !ProcessInfo.processInfo.arguments.contains("-ui-testing") {
                     await ShowIndexing.update(with: library)
                 }
@@ -51,6 +54,9 @@ struct RootView: View {
             default:
                 break
             }
+        }
+        .onOpenURL { url in
+            open(url)
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in
             // Alert text includes local times, so it must be rewritten for the new time zone.
@@ -69,6 +75,23 @@ struct RootView: View {
         }
         .task {
             await iCloudSync.refreshStatus()
+        }
+    }
+
+    /// Opens links from widgets (`tvtracker://show/<id>`) and calendar events (`tvtracker://plan/<id>`).
+    private func open(_ url: URL) {
+        guard url.scheme == "tvtracker" else { return }
+        let value = url.lastPathComponent
+        switch url.host() {
+        case "show":
+            if let id = Int(value), let show = library.trackedShow(id: id) { router.open(show) }
+        case "plan":
+            let planID = UUID(uuidString: value)
+            if let show = library.allShows().first(where: { $0.watchPlans.contains { $0.id == planID } }) {
+                router.open(show)
+            }
+        default:
+            break
         }
     }
 

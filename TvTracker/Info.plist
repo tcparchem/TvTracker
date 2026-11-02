@@ -6,6 +6,17 @@
 	<array>
 		<string>com.trevor.TvTracker.refresh</string>
 	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.trevor.TvTracker</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>tvtracker</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>TV Tracker adds your watch plans to a TV Tracker calendar and keeps them up to date. It reads only that calendar.</string>
 	<key>UIBackgroundModes</key>

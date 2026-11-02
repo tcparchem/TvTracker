@@ -39,6 +39,12 @@
                         }
                     }
                     .accessibilityIdentifier("networkTrafficLink")
+                    NavigationLink {
+                        WidgetPreviewView()
+                    } label: {
+                        Label("Widget Preview", systemImage: "rectangle.3.group")
+                    }
+                    .accessibilityIdentifier("widgetPreviewLink")
                 } footer: {
                     Text("Requests to TVmaze since the app started. Poster images aren't included.")
                 }
@@ -303,6 +309,58 @@
                 )
             )
             return log
+        }
+    }
+#endif
+
+#if DEBUG
+    import TrackerWidgetUI
+
+    /// The widgets as they look with the current library, for checking their design.
+    struct WidgetPreviewView: View {
+        @Environment(ShowLibrary.self) private var library
+
+        var body: some View {
+            let snapshot = library.widgetSnapshot(now: .now)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    frame("Small", width: 170, height: 170) { layout(.small, snapshot) }
+                    frame("Medium", width: 364, height: 170) { layout(.medium, snapshot) }
+                    frame("Lock Screen", width: 172, height: 76, dark: true) { layout(.rectangular, snapshot) }
+                    frame("Inline", width: 300, height: 24, dark: true) { layout(.inline, snapshot) }
+                }
+                .padding()
+            }
+            .navigationTitle("Widget Preview")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+
+        private func layout(_ layout: UpNextLayout, _ snapshot: WidgetSnapshot) -> some View {
+            UpNextView(items: snapshot.items, now: .now, layout: layout) { _ in
+                Image(systemName: "checkmark.circle").font(.title3).foregroundStyle(.tint)
+            }
+        }
+
+        private func frame<Content: View>(
+            _ title: String,
+            width: CGFloat,
+            height: CGFloat,
+            dark: Bool = false,
+            @ViewBuilder content: () -> Content
+        ) -> some View {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(title).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                content()
+                    .padding(dark ? 8 : 16)
+                    .frame(width: width, height: height)
+                    .background(
+                        dark ? AnyShapeStyle(.black) : AnyShapeStyle(.background),
+                        in: .rect(cornerRadius: dark ? 12 : 22)
+                    )
+                    .foregroundStyle(dark ? .white : .primary)
+                    .environment(\.colorScheme, dark ? .dark : .light)
+                    .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
+            }
         }
     }
 #endif

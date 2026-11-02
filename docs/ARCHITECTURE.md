@@ -29,7 +29,8 @@ flowchart TB
         Search["Search<br/>ShowSearch"]
         Sched["Scheduling<br/>ReleaseSchedule, EpisodeCalendar,<br/>ReleaseFormatter"]
         Net["Networking<br/>ShowCatalog, TVMazeClient"]
-        Store["Persistence<br/>SchemaV1-V3, TrackerStore"]
+        Store["Persistence<br/>SchemaV1-V6, TrackerStore"]
+        Widgets["Widgets<br/>WidgetSnapshot, WidgetStore"]
         Domain["Domain<br/>value types"]
     end
     TVmaze[("TVmaze API")]
@@ -49,6 +50,8 @@ flowchart TB
     Disk <-->|"CloudKit sync"| ICloud[("Private iCloud database")]
     Notify --> UN
     BG --> Deps
+    Deps --> Widgets
+    Ext["TvTrackerWidgets<br/>(widget extension)"] --> Widgets
 ```
 
 All `TrackerKit` modules use the `Domain` types. The diagram does not show these arrows.
@@ -58,14 +61,19 @@ All `TrackerKit` modules use the `Domain` types. The diagram does not show these
 | `TvTracker/App` | Start the app, make the object graph, select tabs, iCloud status | `TvTrackerApp`, `AppDependencies`, `AppRouter`, `RootView`, `ICloudSync` |
 | `TvTracker/Features` | One folder for each screen | `WatchingView`, `CalendarView`, `WatchlistView`, `WatchedView`, `SearchView`, `ShowDetailView`, `EpisodeGuideView`, `SettingsView` |
 | `TvTracker/Components` | Views that more than one screen uses | `ShowRow`, `PosterView`, `PlatformBadge`, `showStatusActions(for:)` |
+| `TvTracker/Intents` | App Intents for Siri, Shortcuts, and Spotlight | `ShowEntity`, `WhatsOnTonightIntent`, `TvTrackerShortcuts` |
 | `TvTracker/Features/Developer` | Developer menu and shake detection (`DEBUG` only) | `DeveloperMenuView`, `NetworkTrafficView`, `developerMenuOnShake()` |
 | `TrackerKit/Domain` | Value types and protocols | `ShowDetails`, `Episode`, `SeasonSummary`, `GuideEpisode`, `WatchStatus`, `ShowCatalog` |
 | `TrackerKit/Networking` | TVmaze HTTP client, wire types, and the map from wire types to domain types | `TVMazeClient`, `HTTPClient`, `TVMaze*` DTOs |
-| `TrackerKit/Persistence` | SwiftData schemas, migration, CloudKit configuration | `SchemaV5.TrackedShow`, `TrackerMigrationPlan`, `TrackerStore` |
+| `TrackerKit/Persistence` | SwiftData schemas, migration, CloudKit configuration | `SchemaV6.TrackedShow`, `TrackerMigrationPlan`, `TrackerStore` |
 | `TrackerKit/Library` | All changes to tracked shows, refresh, news, watch history | `ShowLibrary`, `RefreshPolicy`, `SeasonChangeDetector`, `ShowEvent`, `WatchHistory`, `WatchProgress` |
 | `TrackerKit/Diagnostics` | In-memory log of HTTP requests for the developer menu | `NetworkLog`, `NetworkRecorder`, `NetworkLogEntry` |
 | `TrackerKit/Notifications` | Alert rules, alert text, system center | `EpisodeNotifications`, `NotificationPlanner`, `PreferencesStore`, `NotificationCenterClient` |
 | `TrackerKit/Scheduling` | Release days, calendar math, date text | `ReleaseSchedule`, `EpisodeCalendar`, `ReleaseFormatter` |
+| `TrackerKit/Planning` | Calendar events for watch plans | `CalendarSync`, `CalendarEventDraft` |
+| `TrackerKit/Widgets` | Widget data and the file that the app and the widgets share | `WidgetSnapshot`, `WidgetStore` |
+| `TrackerWidgetUI` | SwiftUI widget views, for the extension and the developer menu | `UpNextView`, `UpNextLayout` |
+| `TvTrackerWidgets` | Widget extension target | `UpNextWidget`, `UpNextProvider`, `MarkEpisodeWatchedIntent` |
 | `TrackerKit/Guide` | Episode guide state | `EpisodeGuide` |
 | `TrackerKit/Search` | Search state with debounce | `ShowSearch` |
 | `TrackerKit/Samples` | Offline data for previews and UI tests (`DEBUG` only) | `SampleCatalog`, `InMemoryNotificationCenter` |
@@ -331,6 +339,33 @@ The app target defines App Intents in `TvTracker/Intents`:
 - `IntentAnswers` in TrackerKit makes all of the answer text. Thus, unit tests can examine the text.
 - Each time the app becomes active, `ShowIndexing` updates Spotlight and the show names for Siri.
 
+## Widgets
+
+The widget extension does not open the SwiftData store. Two processes that use one CloudKit store can cause sync errors. The app and the extension share files in the App Group container `group.com.trevor.TvTracker` through `WidgetStore`:
+
+- `widget-snapshot.json` holds a `WidgetSnapshot`: the episodes and plans of the next 7 days that the user did not watch, with a maximum of 12 items. Only the app writes it.
+- `widget-commands.json` holds a queue of `WidgetStore.Command` values. The extension adds a command when the user taps a check mark. It also removes the episode from the snapshot immediately.
+
+```mermaid
+sequenceDiagram
+    participant App as App (WidgetRefresher)
+    participant Files as App Group files
+    participant Ext as Widget extension
+    App->>Files: write(snapshot)
+    App->>Ext: WidgetCenter.reloadAllTimelines()
+    Ext->>Files: readSnapshot()
+    Note over Ext: User taps the check mark
+    Ext->>Files: markWatched(showID:episodeID:)
+    Note over App: App becomes active
+    App->>Files: takeCommands()
+    App->>App: ShowLibrary.setEpisode(_:watched:for:)
+```
+
+- `WidgetRefresher` writes the snapshot 0.5 seconds after each library change, and each time the app becomes active.
+- The timeline has one entry for each day of the snapshot. `WidgetSnapshot.items(at:calendar:)` removes the items of earlier days.
+- The URL `tvtracker://show/<showID>` opens a show page. `RootView` handles it in `onOpenURL`.
+- `WidgetStore` uses `NSFileCoordinator`. Thus, the two processes do not write a file at the same time.
+
 ## Watch plans
 
 A `WatchPlan` is the time when the user plans to watch an episode. `TrackedShow.watchPlans` holds the plans of a show, with a maximum of one plan for each episode.
@@ -377,6 +412,9 @@ A `WatchPlan` is the time when the user plans to watch an episode. `TrackedShow.
 | Notification permission | <https://developer.apple.com/documentation/usernotifications/asking-permission-to-use-notifications> |
 | Background Tasks | <https://developer.apple.com/documentation/backgroundtasks> |
 | App Intents | <https://developer.apple.com/documentation/appintents> |
+| WidgetKit | <https://developer.apple.com/documentation/widgetkit> |
+| Interactive widgets | <https://developer.apple.com/documentation/widgetkit/adding-interactivity-to-widgets-and-live-activities> |
+| App Groups | <https://developer.apple.com/documentation/xcode/configuring-app-groups> |
 | EventKit | <https://developer.apple.com/documentation/eventkit> |
 | SwiftUI `backgroundTask` | <https://developer.apple.com/documentation/swiftui/scene/backgroundtask(_:action:)> |
 | Swift Testing | <https://developer.apple.com/documentation/testing> |

@@ -8,6 +8,10 @@
 
 /* Begin PBXBuildFile section */
 		A10000000000000000000030 /* TrackerKit in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000032 /* TrackerKit */; };
+		A1000000000000000000007B /* TrackerKit in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000079 /* TrackerKit */; };
+		A1000000000000000000007C /* TrackerWidgetUI in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000007A /* TrackerWidgetUI */; };
+		A1000000000000000000007E /* TvTrackerWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A10000000000000000000072 /* TvTrackerWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A10000000000000000000083 /* TrackerWidgetUI in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000082 /* TrackerWidgetUI */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -18,13 +22,35 @@
 			remoteGlobalIDString = A10000000000000000000010;
 			remoteInfo = TvTracker;
 		};
+		A1000000000000000000007F /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000000000000000000070;
+			remoteInfo = TvTrackerWidgets;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A1000000000000000000007D /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A1000000000000000000007E /* TvTrackerWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		A10000000000000000000006 /* TrackerKit */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = TrackerKit; sourceTree = "<group>"; };
 		A10000000000000000000007 /* TvTracker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TvTracker.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000008 /* TvTrackerUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TvTrackerUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000009 /* TvTracker.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = TvTracker.xctestplan; sourceTree = "<group>"; };
+		A10000000000000000000072 /* TvTrackerWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TvTrackerWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -34,6 +60,13 @@
 				Info.plist,
 			);
 			target = A10000000000000000000010 /* TvTracker */;
+		};
+		A10000000000000000000081 /* Exceptions for "TvTrackerWidgets" folder in "TvTrackerWidgets" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = A10000000000000000000070 /* TvTrackerWidgets */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -51,6 +84,14 @@
 			path = TvTrackerUITests;
 			sourceTree = "<group>";
 		};
+		A10000000000000000000071 /* TvTrackerWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A10000000000000000000081 /* Exceptions for "TvTrackerWidgets" folder in "TvTrackerWidgets" target */,
+			);
+			path = TvTrackerWidgets;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -59,6 +100,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000030 /* TrackerKit in Frameworks */,
+				A10000000000000000000083 /* TrackerWidgetUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -66,6 +108,15 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000074 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A1000000000000000000007B /* TrackerKit in Frameworks */,
+				A1000000000000000000007C /* TrackerWidgetUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -78,6 +129,7 @@
 				A10000000000000000000009 /* TvTracker.xctestplan */,
 				A10000000000000000000004 /* TvTracker */,
 				A10000000000000000000005 /* TvTrackerUITests */,
+				A10000000000000000000071 /* TvTrackerWidgets */,
 				A1000000000000000000000A /* Packages */,
 				A10000000000000000000003 /* Products */,
 			);
@@ -88,6 +140,7 @@
 			children = (
 				A10000000000000000000007 /* TvTracker.app */,
 				A10000000000000000000008 /* TvTrackerUITests.xctest */,
+				A10000000000000000000072 /* TvTrackerWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -110,10 +163,12 @@
 				A10000000000000000000020 /* Sources */,
 				A10000000000000000000021 /* Frameworks */,
 				A10000000000000000000022 /* Resources */,
+				A1000000000000000000007D /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				A10000000000000000000080 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				A10000000000000000000004 /* TvTracker */,
@@ -121,6 +176,7 @@
 			name = TvTracker;
 			packageProductDependencies = (
 				A10000000000000000000032 /* TrackerKit */,
+				A10000000000000000000082 /* TrackerWidgetUI */,
 			);
 			productName = TvTracker;
 			productReference = A10000000000000000000007 /* TvTracker.app */;
@@ -149,6 +205,30 @@
 			productReference = A10000000000000000000008 /* TvTrackerUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		A10000000000000000000070 /* TvTrackerWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000076 /* Build configuration list for PBXNativeTarget "TvTrackerWidgets" */;
+			buildPhases = (
+				A10000000000000000000073 /* Sources */,
+				A10000000000000000000074 /* Frameworks */,
+				A10000000000000000000075 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A10000000000000000000071 /* TvTrackerWidgets */,
+			);
+			name = TvTrackerWidgets;
+			packageProductDependencies = (
+				A10000000000000000000079 /* TrackerKit */,
+				A1000000000000000000007A /* TrackerWidgetUI */,
+			);
+			productName = TvTrackerWidgets;
+			productReference = A10000000000000000000072 /* TvTrackerWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -165,6 +245,9 @@
 					A10000000000000000000011 = {
 						CreatedOnToolsVersion = 27.2;
 						TestTargetID = A10000000000000000000010;
+					};
+					A10000000000000000000070 = {
+						CreatedOnToolsVersion = 27.2;
 					};
 				};
 			};
@@ -187,6 +270,7 @@
 			targets = (
 				A10000000000000000000010 /* TvTracker */,
 				A10000000000000000000011 /* TvTrackerUITests */,
+				A10000000000000000000070 /* TvTrackerWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -200,6 +284,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		A10000000000000000000025 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000075 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -223,6 +314,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A10000000000000000000073 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -230,6 +328,11 @@
 			isa = PBXTargetDependency;
 			target = A10000000000000000000010 /* TvTracker */;
 			targetProxy = A10000000000000000000033 /* PBXContainerItemProxy */;
+		};
+		A10000000000000000000080 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A10000000000000000000070 /* TvTrackerWidgets */;
+			targetProxy = A1000000000000000000007F /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -467,6 +570,66 @@
 			};
 			name = Release;
 		};
+		A10000000000000000000077 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = TvTrackerWidgets/TvTrackerWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 3GW657ZY3V;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TvTrackerWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "TV Tracker";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.trevor.TvTracker.Widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A10000000000000000000078 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = TvTrackerWidgets/TvTrackerWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 3GW657ZY3V;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TvTrackerWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "TV Tracker";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.trevor.TvTracker.Widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -497,6 +660,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		A10000000000000000000076 /* Build configuration list for PBXNativeTarget "TvTrackerWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000077 /* Debug */,
+				A10000000000000000000078 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -510,6 +682,18 @@
 		A10000000000000000000032 /* TrackerKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = TrackerKit;
+		};
+		A10000000000000000000079 /* TrackerKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = TrackerKit;
+		};
+		A1000000000000000000007A /* TrackerWidgetUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = TrackerWidgetUI;
+		};
+		A10000000000000000000082 /* TrackerWidgetUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = TrackerWidgetUI;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

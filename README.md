@@ -15,6 +15,7 @@ It syncs your data through your private iCloud account.
 - **Show page**: The next episode, the last episode, and the weekly time slot in your time zone. The page also has links to IMDb and TVmaze, and a platform that you can change.
 - **Episode guide**: All seasons and episodes of a show, with dates, runtimes, and summaries. This includes shows that have ended. Tap the circle on an episode to mark it as watched.
 - **Apple Calendar**: Turn on **Add Plans to Calendar** in Settings to put your watch plans in a "TV Tracker" calendar in the Calendar app. The app keeps the events up to date when you add, move, or remove plans. The app reads only its own calendar.
+- **Widgets**: The **Up Next** widget shows the new episodes and plans of the next 7 days. Add it to the Home Screen (small or medium) or to the Lock Screen. Tap the check mark on a released episode to mark it as watched. The app does not open.
 - **Siri and Shortcuts**: Say "What's on tonight in TV Tracker", "What's next in Severance on TV Tracker", or "Mark Severance watched in TV Tracker". The same actions are in the Shortcuts app. Your shows also appear in Spotlight search.
 - **Spoiler protection**: The app hides the titles and summaries of episodes after your next episode, until you watch them. This applies to the episode guide, the calendar, the show page, the planner, and notifications. Tap a hidden episode in the episode guide to show it. To turn this off, use **Hide Spoilers** in Settings.
 - **Episode progress**: The show page shows the next episode to watch and how many episodes you watched. Tap **Mark S2 E4 Watched** to go to the next episode. For a finished show that you started, the **Watching** tab shows "Up next S2 E4". For a show that you are behind on, it shows "1 to watch".
@@ -59,6 +60,7 @@ If you turn on Advanced Data Protection, iCloud encrypts the data end to end.
 - **Sync Now** in Settings sends your changes to iCloud and refreshes your shows from TVmaze. Changes from your other devices arrive automatically.
 - If you delete the app, your data stays in iCloud. When you install the app again, your data comes back.
 - Alert settings stay on each device.
+- The widgets read a copy of your next episodes and plans from a file on the device. This file does not sync.
 - If you are not signed in to iCloud, the app keeps your data on the device. It starts to sync when you sign in.
 - To delete the data from iCloud, open the Settings app and go to **[your name] > iCloud > Manage Storage**.
 

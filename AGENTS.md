@@ -42,8 +42,9 @@ The default simulator is iPhone 18 Pro with iOS 27.2. To use a different simulat
 - Do not change the fields of `Episode`, `AiringSlot`, `SeasonSummary`, or `WatchPlan`. The store keeps them in each record.
 - The store syncs through CloudKit. In a new schema, only add properties. Give each one a default value or make it optional. Do not add unique constraints.
 - Use `ShowLibrary.trackedShow(id:)` to find a show. There can be duplicates for a short time while devices sync.
-- Do not change the fields of `Episode` or `AiringSlot`. All schema versions store them.
 - Add a migration test for each new schema version.
+
+- Do not open the SwiftData store in the widget extension. Send data to the widgets through `WidgetStore` only.
 
 ## Privacy rules
 

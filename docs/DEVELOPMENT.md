@@ -173,6 +173,19 @@ NOTE: The error `CKAccountStatusNoAccount` in the log is correct when no iCloud 
 
 3. Open the Calendar app on the simulator. Make sure that the "TV Tracker" calendar shows the two sample plans.
 
+## Test the widgets
+
+1. Open **Developer Menu > Widget Preview** in a debug build. The preview shows all widget sizes with the data of the app.
+2. To examine the shared files, find the App Group container:
+
+   ```bash
+   xcrun simctl get_app_container booted com.trevor.TvTracker group.com.trevor.TvTracker
+   ```
+
+3. Add the **Up Next** widget to the Home Screen of the simulator. Tap a check mark, then open the app. Make sure that the episode shows as watched.
+
+NOTE: The App Group must be registered for the team. If a device build fails because the App Group is not registered, run `xcodebuild` with `-allowProvisioningUpdates` one time.
+
 ## Problems and remedies
 
 | Problem | Cause | Remedy |
