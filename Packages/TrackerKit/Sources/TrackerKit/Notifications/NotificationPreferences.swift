@@ -21,6 +21,8 @@ public struct NotificationPreferences: Codable, Equatable, Sendable {
     public var reminderMinute = 0
     /// Alerts when watching or watched shows are renewed, get a new season, or premiere one.
     public var seasonAlertsEnabled = true
+    /// Alerts at the time the user planned to watch an episode.
+    public var planRemindersEnabled = true
 
     public init() {}
 
@@ -35,6 +37,8 @@ public struct NotificationPreferences: Codable, Equatable, Sendable {
         reminderMinute = try container.decodeIfPresent(Int.self, forKey: .reminderMinute) ?? defaults.reminderMinute
         seasonAlertsEnabled =
             try container.decodeIfPresent(Bool.self, forKey: .seasonAlertsEnabled) ?? defaults.seasonAlertsEnabled
+        planRemindersEnabled =
+            try container.decodeIfPresent(Bool.self, forKey: .planRemindersEnabled) ?? defaults.planRemindersEnabled
     }
 }
 

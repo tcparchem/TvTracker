@@ -33,6 +33,7 @@ struct PreferencesStoreTests {
         #expect(preferences.reminderHour == 7)
         #expect(preferences.reminderMinute == 30)
         #expect(preferences.seasonAlertsEnabled, "New settings start at their default")
+        #expect(preferences.planRemindersEnabled)
     }
 
     @Test func persistsChangesAndReportsThem() {
@@ -197,5 +198,22 @@ struct EpisodeNotificationsTests {
         await notifications.reschedule()
 
         #expect(center.pending.map(\.id) == ["season-1-renewed"])
+    }
+
+    @Test func planRemindersCoverEveryListAndFollowPlanChanges() async throws {
+        let show = insertShow(id: 4, status: .wantToWatch, daysAhead: [])
+        show.notificationsEnabled = false
+        let episode = Episode.sample(id: 400, airstamp: now.addingTimeInterval(-86_400))
+        let plan = WatchPlan(episode: episode, date: now.addingTimeInterval(3600))
+        show.watchPlans = [plan]
+        let notifications = makeNotifications()
+
+        await notifications.reschedule()
+        #expect(
+            center.pending.map(\.id) == ["plan-\(plan.id.uuidString)"], "Plans ignore the list and the alerts switch")
+
+        show.watchPlans = []
+        await notifications.reschedule()
+        #expect(center.pending.isEmpty, "Removed plans lose their reminder")
     }
 }

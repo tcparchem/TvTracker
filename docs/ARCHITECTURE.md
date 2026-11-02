@@ -300,6 +300,8 @@ flowchart TD
 
 - Episode alerts use the identifier `episode-<episodeID>` and a `UNCalendarNotificationTrigger`. The trigger uses wall-clock components, so the alert follows the device into a new time zone.
 - News alerts use `season-<showID>-...` identifiers. A reschedule does not remove them.
+- Plan reminders use the identifier `plan-<planID>` and the category `WATCH_PLAN`. This category has the **Mark Watched** action. A reschedule replaces all `episode-` and `plan-` requests. Reminders are for plans of all shows, but not for watched episodes.
+- `NotificationDelegate` handles the **Mark Watched** action. It reads `showID` and `episodeID` from `userInfo` and calls `ShowLibrary.setEpisode(_:watched:for:)`.
 - iOS keeps a maximum of 64 scheduled requests for each app. The planner keeps the soonest 60.
 - `PreferencesStore` saves `NotificationPreferences` as JSON in `UserDefaults`. The decoder gives default values to keys that are not in the JSON.
 - A tap on an alert opens the show. `NotificationDelegate` reads `showID` from `userInfo` and calls `AppRouter.open(_:)`.

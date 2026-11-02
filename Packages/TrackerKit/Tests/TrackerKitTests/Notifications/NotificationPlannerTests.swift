@@ -154,4 +154,63 @@ struct NotificationPlannerTests {
                 == "Season 3 premieres January 10, 2027.")
         #expect(body(.renewed).body == "Renewed! More episodes are on the way.")
     }
+
+    // MARK: - Plan reminders
+
+    private func reminderSource(_ plans: [WatchPlan], watched: Set<Int> = []) -> PlanReminderSource {
+        PlanReminderSource(
+            showID: 9, showName: "Glass Orchard", platformName: "BBC One", plans: plans, watchedEpisodeIDs: watched)
+    }
+
+    private var plannedEpisode: Episode {
+        .sample(id: 77, season: 2, number: 4, airstamp: .iso("2026-09-01T02:00:00Z"))
+    }
+
+    @Test func remindersFireAtThePlannedTimeWithAMarkWatchedAction() throws {
+        let plan = WatchPlan(episode: plannedEpisode, date: .iso("2026-11-03T01:00:00Z"))
+
+        let notification = try #require(
+            planner.plan(for: [], reminders: [reminderSource([plan])], preferences: NotificationPreferences(), now: now)
+                .first)
+
+        #expect(notification.id == "plan-\(plan.id.uuidString)")
+        #expect(notification.title == "Time to watch Glass Orchard")
+        #expect(notification.subtitle == "S2 E4 · Episode 77")
+        #expect(notification.body == "You planned to watch this now on BBC One.")
+        #expect(notification.fireDate == plan.date)
+        #expect(notification.fireComponents == DateComponents(year: 2026, month: 11, day: 2, hour: 20, minute: 0))
+        #expect(notification.episodeID == 77)
+        #expect(notification.categoryIdentifier == PlannedNotification.watchPlanCategory)
+    }
+
+    @Test func noRemindersForPastPlansWatchedEpisodesOrWhenTurnedOff() {
+        let past = WatchPlan(episode: plannedEpisode, date: .iso("2026-10-31T01:00:00Z"))
+        let future = WatchPlan(episode: plannedEpisode, date: .iso("2026-11-03T01:00:00Z"))
+        var turnedOff = NotificationPreferences()
+        turnedOff.planRemindersEnabled = false
+
+        #expect(
+            planner.plan(for: [], reminders: [reminderSource([past])], preferences: NotificationPreferences(), now: now)
+                .isEmpty)
+        #expect(
+            planner.plan(
+                for: [], reminders: [reminderSource([future], watched: [77])], preferences: NotificationPreferences(),
+                now: now
+            ).isEmpty)
+        #expect(planner.plan(for: [], reminders: [reminderSource([future])], preferences: turnedOff, now: now).isEmpty)
+    }
+
+    @Test func remindersAndEpisodeAlertsShareTheLimitInTimeOrder() {
+        let episodeAlert = Episode.sample(id: 1, airstamp: .iso("2026-11-04T02:00:00Z"))
+        let plan = WatchPlan(episode: plannedEpisode, date: .iso("2026-11-03T01:00:00Z"))
+
+        let notifications = planner.plan(
+            for: [source([episodeAlert])],
+            reminders: [reminderSource([plan])],
+            preferences: NotificationPreferences(),
+            now: now
+        )
+
+        #expect(notifications.map(\.id) == ["plan-\(plan.id.uuidString)", "episode-1"])
+    }
 }

@@ -44,7 +44,18 @@ struct SettingsView: View {
                     )
                 }
 
-                if preferences.notifications.isEnabled || preferences.notifications.seasonAlertsEnabled {
+                Section {
+                    Toggle("Plan Reminders", isOn: $preferences.notifications.planRemindersEnabled)
+                        .accessibilityIdentifier("planRemindersToggle")
+                } header: {
+                    Text("Watch Plans")
+                } footer: {
+                    Text("At the time you planned to watch an episode, get an alert with a button to mark it watched.")
+                }
+
+                if preferences.notifications.isEnabled || preferences.notifications.seasonAlertsEnabled
+                    || preferences.notifications.planRemindersEnabled
+                {
                     PermissionSection()
                 }
 

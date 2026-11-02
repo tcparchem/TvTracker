@@ -87,11 +87,20 @@ final class AppDependencies {
         await notifications.reschedule()
     }
 
-    /// Opens a show when the user taps one of its alerts, and shows alerts while the app is open.
+    /// Opens a show when the user taps one of its alerts, marks episodes watched from watch plan
+    /// reminders, and shows alerts while the app is open.
     private func handleNotificationTaps() {
-        let delegate = NotificationDelegate { [library, router] showID in
-            if let show = library.trackedShow(id: showID) { router.open(show) }
-        }
+        SystemNotificationCenter().registerCategories()
+        let delegate = NotificationDelegate(
+            openShow: { [library, router] showID in
+                if let show = library.trackedShow(id: showID) { router.open(show) }
+            },
+            markWatched: { [library] showID, episodeID in
+                if let show = library.trackedShow(id: showID) {
+                    library.setEpisode(episodeID, watched: true, for: show)
+                }
+            }
+        )
         UNUserNotificationCenter.current().delegate = delegate
         notificationDelegate = delegate
     }
@@ -106,9 +115,14 @@ final class AppDependencies {
 /// Receives taps on episode alerts.
 nonisolated final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate, Sendable {
     private let openShow: @MainActor @Sendable (Int) -> Void
+    private let markWatched: @MainActor @Sendable (_ showID: Int, _ episodeID: Int) -> Void
 
-    init(openShow: @escaping @MainActor @Sendable (Int) -> Void) {
+    init(
+        openShow: @escaping @MainActor @Sendable (Int) -> Void,
+        markWatched: @escaping @MainActor @Sendable (_ showID: Int, _ episodeID: Int) -> Void
+    ) {
         self.openShow = openShow
+        self.markWatched = markWatched
     }
 
     func userNotificationCenter(
@@ -124,7 +138,13 @@ nonisolated final class NotificationDelegate: NSObject, UNUserNotificationCenter
     ) async {
         let userInfo = response.notification.request.content.userInfo
         guard let showID = userInfo[SystemNotificationCenter.showIDKey] as? Int else { return }
-        await openShow(showID)
+        if response.actionIdentifier == SystemNotificationCenter.markWatchedAction,
+            let episodeID = userInfo[SystemNotificationCenter.episodeIDKey] as? Int
+        {
+            await markWatched(showID, episodeID)
+        } else {
+            await openShow(showID)
+        }
     }
 }
 

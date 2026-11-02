@@ -19,8 +19,27 @@ public protocol NotificationCenterClient: Sendable {
 /// The real notification center.
 public struct SystemNotificationCenter: NotificationCenterClient {
     public static let showIDKey = "showID"
+    public static let episodeIDKey = "episodeID"
+    /// The action on watch plan reminders that marks the episode watched.
+    public static let markWatchedAction = "MARK_WATCHED"
 
     public init() {}
+
+    /// Registers the actions that alerts can have. Call once at launch.
+    public func registerCategories() {
+        let markWatched = UNNotificationAction(
+            identifier: Self.markWatchedAction,
+            title: String(localized: "Mark Watched", bundle: .module),
+            options: [],
+            icon: UNNotificationActionIcon(systemImageName: "checkmark.circle")
+        )
+        let watchPlan = UNNotificationCategory(
+            identifier: PlannedNotification.watchPlanCategory,
+            actions: [markWatched],
+            intentIdentifiers: []
+        )
+        center.setNotificationCategories([watchPlan])
+    }
 
     private var center: UNUserNotificationCenter { .current() }
 
@@ -48,7 +67,10 @@ public struct SystemNotificationCenter: NotificationCenterClient {
         content.body = notification.body
         content.sound = .default
         content.threadIdentifier = "show-\(notification.showID)"
-        content.userInfo = [Self.showIDKey: notification.showID]
+        var userInfo: [String: Int] = [Self.showIDKey: notification.showID]
+        if let episodeID = notification.episodeID { userInfo[Self.episodeIDKey] = episodeID }
+        content.userInfo = userInfo
+        if let category = notification.categoryIdentifier { content.categoryIdentifier = category }
         // A request without a trigger is delivered right away.
         let trigger = notification.fireComponents.map {
             UNCalendarNotificationTrigger(dateMatching: $0, repeats: false)

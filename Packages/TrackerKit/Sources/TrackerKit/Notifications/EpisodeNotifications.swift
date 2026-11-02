@@ -41,8 +41,11 @@ public final class EpisodeNotifications {
     /// Asks for permission the first time it's useful: alerts are on and a show could send one.
     public func requestAuthorizationIfNeeded() async {
         await refreshAuthorization()
-        let wantsAlerts = preferences.notifications.isEnabled || preferences.notifications.seasonAlertsEnabled
-        guard authorization == .notDetermined, wantsAlerts, !sources().isEmpty else { return }
+        let settings = preferences.notifications
+        let wantsAlerts = settings.isEnabled || settings.seasonAlertsEnabled || settings.planRemindersEnabled
+        guard authorization == .notDetermined, wantsAlerts, !sources().isEmpty || !reminderSources().isEmpty else {
+            return
+        }
         await requestAuthorization()
     }
 
@@ -86,12 +89,19 @@ public final class EpisodeNotifications {
         let planned: [PlannedNotification]
         if authorization == .authorized {
             planned = NotificationPlanner(calendar: calendar())
-                .plan(for: sources(), preferences: preferences.notifications, now: now())
+                .plan(
+                    for: sources(),
+                    reminders: reminderSources(),
+                    preferences: preferences.notifications,
+                    now: now()
+                )
         } else {
             planned = []
         }
 
-        let stale = await center.pendingIdentifiers().filter { $0.hasPrefix(PlannedNotification.identifierPrefix) }
+        let stale = await center.pendingIdentifiers().filter { identifier in
+            PlannedNotification.scheduledPrefixes.contains { identifier.hasPrefix($0) }
+        }
         center.removePending(identifiers: stale)
         for notification in planned {
             do {
@@ -120,6 +130,21 @@ public final class EpisodeNotifications {
                 platformName: show.displayPlatformName,
                 episodes: show.knownEpisodes,
                 scope: scope
+            )
+        }
+    }
+
+    /// Every show's watch plans. Plans are the user's own reminders, so they ignore the per-show
+    /// alerts switch and the show's list.
+    private func reminderSources() -> [PlanReminderSource] {
+        let shows = (try? modelContext.fetch(FetchDescriptor<TrackedShow>())) ?? []
+        return shows.filter { !$0.watchPlans.isEmpty }.map { show in
+            PlanReminderSource(
+                showID: show.showID,
+                showName: show.name,
+                platformName: show.displayPlatformName,
+                plans: show.watchPlans,
+                watchedEpisodeIDs: Set(show.watchedEpisodeIDs)
             )
         }
     }

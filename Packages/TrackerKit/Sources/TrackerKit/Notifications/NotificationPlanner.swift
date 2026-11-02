@@ -4,6 +4,12 @@ import Foundation
 public struct PlannedNotification: Equatable, Sendable, Identifiable {
     /// Scheduled episode alerts, which are all replaced whenever the plan is rebuilt.
     public static let identifierPrefix = "episode-"
+    /// Scheduled watch plan reminders, which are also replaced whenever the plan is rebuilt.
+    public static let planIdentifierPrefix = "plan-"
+    /// Every prefix of scheduled alerts. News alerts use other identifiers, so rebuilding keeps them.
+    public static let scheduledPrefixes = [identifierPrefix, planIdentifierPrefix]
+    /// Alerts with a Mark Watched action.
+    public static let watchPlanCategory = "WATCH_PLAN"
 
     public var id: String
     public var showID: Int
@@ -14,6 +20,33 @@ public struct PlannedNotification: Equatable, Sendable, Identifiable {
     /// The wall-clock moment to fire at, so the alert follows the device into new time zones.
     /// `nil` delivers the alert right away.
     public var fireComponents: DateComponents?
+    /// The episode the alert is about, for actions such as Mark Watched.
+    public var episodeID: Int? = nil
+    /// The category that gives the alert its actions.
+    public var categoryIdentifier: String? = nil
+}
+
+/// A show's watch plans, for plan reminders.
+public struct PlanReminderSource: Sendable {
+    public var showID: Int
+    public var showName: String
+    public var platformName: String?
+    public var plans: [WatchPlan]
+    public var watchedEpisodeIDs: Set<Int>
+
+    public init(
+        showID: Int,
+        showName: String,
+        platformName: String?,
+        plans: [WatchPlan],
+        watchedEpisodeIDs: Set<Int>
+    ) {
+        self.showID = showID
+        self.showName = showName
+        self.platformName = platformName
+        self.plans = plans
+        self.watchedEpisodeIDs = watchedEpisodeIDs
+    }
 }
 
 /// What the planner needs to know about a show.
@@ -65,10 +98,18 @@ public struct NotificationPlanner: Sendable {
     /// `seasonAlertsEnabled`.
     public func plan(
         for sources: [NotificationSource],
+        reminders: [PlanReminderSource] = [],
         preferences: NotificationPreferences,
         now: Date
     ) -> [PlannedNotification] {
         var planned: [PlannedNotification] = []
+        if preferences.planRemindersEnabled {
+            for source in reminders {
+                for plan in source.plans where plan.date > now && !source.watchedEpisodeIDs.contains(plan.episodeID) {
+                    planned.append(reminder(for: plan, of: source))
+                }
+            }
+        }
         for source in sources {
             let episodes: [Episode]
             switch source.scope {
@@ -122,6 +163,28 @@ public struct NotificationPlanner: Sendable {
             body: body,
             fireDate: .now,
             fireComponents: nil
+        )
+    }
+
+    /// "Time to watch" at the planned moment, with a Mark Watched action.
+    private func reminder(for plan: WatchPlan, of source: PlanReminderSource) -> PlannedNotification {
+        let body =
+            if let platform = source.platformName {
+                String(localized: "You planned to watch this now on \(platform).", bundle: .module, locale: locale)
+            } else {
+                String(localized: "You planned to watch this now.", bundle: .module, locale: locale)
+            }
+        return PlannedNotification(
+            id: PlannedNotification.planIdentifierPrefix + plan.id.uuidString,
+            showID: source.showID,
+            title: String(localized: "Time to watch \(source.showName)", bundle: .module, locale: locale),
+            subtitle: [plan.code, plan.episodeName.isEmpty ? nil : plan.episodeName].compactMap(\.self)
+                .joined(separator: " · "),
+            body: body,
+            fireDate: plan.date,
+            fireComponents: calendar.dateComponents([.year, .month, .day, .hour, .minute], from: plan.date),
+            episodeID: plan.episodeID,
+            categoryIdentifier: PlannedNotification.watchPlanCategory
         )
     }
 

@@ -149,6 +149,9 @@ final class TvTrackerUITests: XCTestCase {
         let seasonAlerts = app.switches["seasonAlertsToggle"]
         XCTAssertTrue(seasonAlerts.exists)
         XCTAssertEqual(seasonAlerts.value as? String, "1", "New season alerts are on by default")
+        let planReminders = app.switches["planRemindersToggle"]
+        XCTAssertTrue(planReminders.exists)
+        XCTAssertEqual(planReminders.value as? String, "1", "Plan reminders are on by default")
 
         app.buttons["closeSettingsButton"].tap()
         XCTAssertTrue(app.navigationBars["Watching"].waitForExistence(timeout: 5))
