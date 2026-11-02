@@ -33,7 +33,13 @@ final class ScreenshotTour: XCTestCase {
         app.segmentedControls.buttons["Week"].tap()
         snapshot(app, "5-calendar-week")
         app.segmentedControls.buttons["Day"].tap()
+        app.buttons["nextPeriodButton"].tap()
         snapshot(app, "6-calendar-day")
+        app.buttons["planButton"].tap()
+        XCTAssertTrue(app.buttons["savePlanButton"].waitForExistence(timeout: 5))
+        snapshot(app, "6b-plan-sheet")
+        app.buttons["Cancel"].firstMatch.tap()
+        app.buttons["todayButton"].tap()
 
         app.buttons["settingsButton"].tap()
         XCTAssertTrue(app.switches["alertsToggle"].waitForExistence(timeout: 5))
@@ -44,15 +50,18 @@ final class ScreenshotTour: XCTestCase {
         XCTAssertTrue(app.navigationBars["Watchlist"].waitForExistence(timeout: 5))
         snapshot(app, "8a-watchlist")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Copper Coast")).firstMatch.tap()
-        let guideLink = app.buttons["episodeGuideLink"]
-        XCTAssertTrue(guideLink.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["markNextWatchedButton"].waitForExistence(timeout: 5))
         snapshot(app, "8b-watchlist-detail")
+        let guideLink = app.buttons["episodeGuideLink"]
+        for _ in 0..<4 where !guideLink.isHittable { app.collectionViews.firstMatch.swipeUp() }
         guideLink.tap()
         XCTAssertTrue(app.staticTexts["Chapter 1"].waitForExistence(timeout: 5))
         snapshot(app, "8c-episode-guide")
         app.navigationBars.buttons["BackButton"].tap()
         app.navigationBars.buttons["BackButton"].tap()
 
+        let collapsed = app.tabBars.buttons.matching(NSPredicate(format: "value == %@", "Collapsed")).firstMatch
+        if collapsed.exists { collapsed.tap() }
         app.tabBars.buttons["Watched"].tap()
         XCTAssertTrue(app.navigationBars["Watched"].waitForExistence(timeout: 5))
         snapshot(app, "8d-watched")

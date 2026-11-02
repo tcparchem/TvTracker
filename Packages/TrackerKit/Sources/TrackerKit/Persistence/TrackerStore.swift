@@ -3,10 +3,10 @@ import SwiftData
 
 public enum TrackerMigrationPlan: SchemaMigrationPlan {
     public static var schemas: [any VersionedSchema.Type] {
-        [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self]
+        [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self, SchemaV6.self]
     }
     public static var stages: [MigrationStage] {
-        [migrateV1toV2, migrateV2toV3, migrateV3toV4, migrateV4toV5]
+        [migrateV1toV2, migrateV2toV3, migrateV3toV4, migrateV4toV5, migrateV5toV6]
     }
 
     /// Adds season episodes and per-show alerts. Existing shows are marked as never refreshed so
@@ -75,12 +75,17 @@ extension TrackerMigrationPlan {
             }
         )
     }
+
+    /// Adds watch plans. Only a new property with a default, so no data changes.
+    static var migrateV5toV6: MigrationStage {
+        .lightweight(fromVersion: SchemaV5.self, toVersion: SchemaV6.self)
+    }
 }
 
 /// Builds the app's SwiftData container. The app syncs it through the user's private iCloud
 /// database; previews and tests keep it local.
 public enum TrackerStore {
-    public static var currentSchema: Schema { Schema(versionedSchema: SchemaV5.self) }
+    public static var currentSchema: Schema { Schema(versionedSchema: SchemaV6.self) }
 
     /// The CloudKit container in the app's entitlements.
     public static let iCloudContainerIdentifier = "iCloud.com.trevor.TvTracker"

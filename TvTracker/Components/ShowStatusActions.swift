@@ -9,6 +9,7 @@ private struct ShowStatusActions: ViewModifier {
     let episode: Episode?
 
     @Environment(ShowLibrary.self) private var library
+    @Environment(\.planEpisode) private var planEpisode
 
     func body(content: Content) -> some View {
         content.contextMenu {
@@ -37,12 +38,23 @@ private struct ShowStatusActions: ViewModifier {
                 library.setEpisode(episode.id, watched: !isWatched, for: show)
             }
             .disabled(!isWatched && episode.airstamp > .now)
+            planButton(for: episode)
             Divider()
         } else if let next = library.progress(for: show).nextAiredUp {
             Button("Mark \(next.code ?? "Episode") Watched", systemImage: "checkmark.circle") {
                 library.markNextEpisodeWatched(for: show)
             }
+            planButton(for: next)
             Divider()
+        }
+    }
+
+    @ViewBuilder
+    private func planButton(for episode: Episode) -> some View {
+        if let planEpisode {
+            Button("Plan to Watch \(episode.code ?? "Episode")…", systemImage: "calendar.badge.clock") {
+                planEpisode(show: show, episode: episode, plan: show.watchPlan(forEpisode: episode.id))
+            }
         }
     }
 

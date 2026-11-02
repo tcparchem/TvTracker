@@ -389,4 +389,38 @@ struct ShowLibraryTests {
         #expect(show.watchedEpisodeIDs == [1, 2, 3])
         #expect(!show.marksAiredEpisodesWatchedOnRefresh)
     }
+
+    // MARK: - Watch plans
+
+    @Test func planningAnEpisodeAgainMovesThePlan() async throws {
+        catalog.setShow(.sample(id: 1, episodes: season))
+        let show = await library.track(.sample(id: 1), as: .wantToWatch)
+        let saturday = now.addingTimeInterval(5 * 86_400)
+        let friday = now.addingTimeInterval(4 * 86_400)
+
+        let first = library.planToWatch(season[0], at: saturday, for: show)
+        library.planToWatch(season[1], at: friday, for: show)
+        let moved = library.planToWatch(season[0], at: friday.addingTimeInterval(3600), for: show)
+
+        #expect(show.watchPlans.count == 2, "One plan per episode")
+        #expect(show.watchPlans.map(\.episodeID) == [2, 1], "Plans stay in time order")
+        #expect(show.watchPlan(forEpisode: 1) == moved)
+        #expect(moved.id != first.id)
+        #expect(moved.code == "S1 E1")
+        #expect(moved.episodeName == season[0].name)
+    }
+
+    @Test func plansCanBeRescheduledAndRemoved() async throws {
+        catalog.setShow(.sample(id: 1, episodes: season))
+        let show = await library.track(.sample(id: 1), as: .watching)
+        let plan = library.planToWatch(season[2], at: now, for: show)
+        let later = now.addingTimeInterval(86_400)
+
+        library.reschedulePlan(plan.id, to: later, for: show)
+        #expect(show.watchPlan(forEpisode: 3)?.date == later)
+        #expect(show.watchPlan(forEpisode: 3)?.id == plan.id)
+
+        library.removePlan(plan.id, for: show)
+        #expect(show.watchPlans.isEmpty)
+    }
 }

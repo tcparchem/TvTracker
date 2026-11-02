@@ -1,13 +1,34 @@
 import Foundation
 
-/// One episode on a calendar day, together with the item (usually a show) it belongs to.
-public struct EpisodeOccurrence<Item>: Identifiable {
-    public var item: Item
-    public var episode: Episode
-    /// The start of the day the episode is released, in the calendar's time zone.
-    public var day: Date
+/// Something on a calendar day: an episode's release, or the user's plan to watch an episode.
+public struct CalendarEntry<Item>: Identifiable {
+    public enum Kind: String, CaseIterable, Hashable, Sendable {
+        case release
+        case plan
+    }
 
-    public var id: Int { episode.id }
+    public var item: Item
+    public var kind: Kind
+    /// The released episode, or the planned episode when it's in the episode list.
+    public var episode: Episode?
+    /// The plan, for `.plan` entries.
+    public var plan: WatchPlan?
+    /// The start of the entry's day, in the calendar's time zone.
+    public var day: Date
+    /// When the entry happens: the plan's time, or the release time (the day's start for
+    /// date-only releases).
+    public var time: Date
+    /// `false` for date-only releases.
+    public var hasTime: Bool
+
+    public var id: String {
+        switch kind {
+        case .release: "release-\(episode?.id ?? 0)"
+        case .plan: "plan-\(plan?.id.uuidString ?? "")"
+        }
+    }
+
+    public var episodeID: Int? { plan?.episodeID ?? episode?.id }
 }
 
 /// Date math for the month, week and day calendar views.
@@ -74,28 +95,63 @@ public struct EpisodeCalendar: Sendable {
         return Array(symbols[start...] + symbols[..<start])
     }
 
-    /// Episodes released within `interval`, keyed by release day and ordered within each day:
-    /// date-only releases first, then by time, then by item name.
-    public func occurrences<Item>(
+    /// Releases and plans within `interval`, keyed by day and in time order within each day:
+    /// date-only releases first, then by time, with a release before a plan at the same time.
+    ///
+    /// - Parameter kinds: Which entries to include, such as only plans.
+    public func entries<Item>(
         of items: [Item],
         episodes: (Item) -> [Episode],
+        plans: (Item) -> [WatchPlan],
         name: (Item) -> String,
-        in interval: DateInterval
-    ) -> [Date: [EpisodeOccurrence<Item>]] {
-        var byDay: [Date: [EpisodeOccurrence<Item>]] = [:]
+        in interval: DateInterval,
+        kinds: Set<CalendarEntry<Item>.Kind> = Set(CalendarEntry<Item>.Kind.allCases)
+    ) -> [Date: [CalendarEntry<Item>]] {
+        var byDay: [Date: [CalendarEntry<Item>]] = [:]
+        func add(_ entry: CalendarEntry<Item>) {
+            guard interval.start <= entry.day, entry.day < interval.end else { return }
+            byDay[entry.day, default: []].append(entry)
+        }
         for item in items {
-            for episode in episodes(item) {
-                let day = episode.releaseDay(in: calendar)
-                guard interval.start <= day, day < interval.end else { continue }
-                byDay[day, default: []].append(EpisodeOccurrence(item: item, episode: episode, day: day))
+            let itemEpisodes = episodes(item)
+            if kinds.contains(.release) {
+                for episode in itemEpisodes {
+                    let day = episode.releaseDay(in: calendar)
+                    add(
+                        CalendarEntry(
+                            item: item,
+                            kind: .release,
+                            episode: episode,
+                            plan: nil,
+                            day: day,
+                            time: episode.hasAirtime ? episode.airstamp : day,
+                            hasTime: episode.hasAirtime
+                        )
+                    )
+                }
+            }
+            if kinds.contains(.plan) {
+                let byID = Dictionary(itemEpisodes.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+                for plan in plans(item) {
+                    add(
+                        CalendarEntry(
+                            item: item,
+                            kind: .plan,
+                            episode: byID[plan.episodeID],
+                            plan: plan,
+                            day: calendar.startOfDay(for: plan.date),
+                            time: plan.date,
+                            hasTime: true
+                        )
+                    )
+                }
             }
         }
-        return byDay.mapValues { occurrences in
-            occurrences.sorted { lhs, rhs in
-                if lhs.episode.hasAirtime != rhs.episode.hasAirtime { return !lhs.episode.hasAirtime }
-                if lhs.episode.hasAirtime, lhs.episode.airstamp != rhs.episode.airstamp {
-                    return lhs.episode.airstamp < rhs.episode.airstamp
-                }
+        return byDay.mapValues { entries in
+            entries.sorted { lhs, rhs in
+                if lhs.hasTime != rhs.hasTime { return !lhs.hasTime }
+                if lhs.time != rhs.time { return lhs.time < rhs.time }
+                if lhs.kind != rhs.kind { return lhs.kind == .release }
                 return name(lhs.item).localizedStandardCompare(name(rhs.item)) == .orderedAscending
             }
         }

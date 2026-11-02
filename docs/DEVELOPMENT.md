@@ -57,15 +57,15 @@ A change to a stored property without a new schema version can stop the app at l
 
 WARNING: The store syncs through CloudKit. Only add properties. Do not remove, rename, or change the type of a property. Do not add a unique constraint.
 
-1. Copy `Persistence/SchemaV5.swift` to `Persistence/SchemaV6.swift`.
-2. In `SchemaV6.swift`, change the enum name to `SchemaV6` and the version to `Schema.Version(6, 0, 0)`.
-3. Add the property to `SchemaV6.TrackedShow`. Give it a default value or make it optional.
-4. Change `public typealias TrackedShow` to `SchemaV6.TrackedShow`.
-5. Freeze `SchemaV5`. Remove all methods and computed properties. Keep each stored property with the same name, type, attributes, and default value. Refer to `SchemaV4.swift` for an example.
-6. In `TrackerStore.swift`, add `SchemaV6.self` to `schemas`.
-7. Add a `migrateV5toV6` stage to `stages`. If the new data comes from TVmaze, set `lastRefreshedAt` to `nil` in `didMigrate`.
-8. Change `currentSchema` to `SchemaV6`.
-9. Add a test to `MigrationTests` that saves a `SchemaV5` store on disk and opens it with `TrackerStore.makeContainer(url:)`.
+1. Copy `Persistence/SchemaV6.swift` to `Persistence/SchemaV7.swift`.
+2. In `SchemaV7.swift`, change the enum name to `SchemaV7` and the version to `Schema.Version(7, 0, 0)`.
+3. Add the property to `SchemaV7.TrackedShow`. Give it a default value or make it optional.
+4. Change `public typealias TrackedShow` to `SchemaV7.TrackedShow`.
+5. Freeze `SchemaV6`. Remove all methods and computed properties. Keep each stored property with the same name, type, attributes, and default value. Refer to `SchemaV5.swift` for an example.
+6. In `TrackerStore.swift`, add `SchemaV7.self` to `schemas`.
+7. Add a `migrateV6toV7` stage to `stages`. Use `.lightweight` if the data does not change. If the new data comes from TVmaze, use `.custom` and set `lastRefreshedAt` to `nil` in `didMigrate`.
+8. Change `currentSchema` to `SchemaV7`.
+9. Add a test to `MigrationTests` that saves a `SchemaV6` store on disk and opens it with `TrackerStore.makeContainer(url:)`.
 10. Run `make test-unit`. Make sure that `CloudKitCompatibilityTests` passes.
 11. Before a TestFlight or App Store release, deploy the schema to production in the [CloudKit Console](https://icloud.developer.apple.com).
 
@@ -150,7 +150,7 @@ Do these steps for each visual change:
 
 1. Sign in to iCloud on two devices or simulators with the same Apple Account.
 2. Run the app on the two devices.
-3. Open **Settings** in the app. Make sure that it shows **Syncing with iCloud**.
+3. Open **Settings** in the app. Make sure that it shows **Syncing with iCloud** and a **Last Synced** time.
 4. Add a show on the first device.
 5. Wait for the show to appear on the second device. This can take some minutes on a simulator.
 6. To examine the records, open the [CloudKit Console](https://icloud.developer.apple.com) and select `iCloud.com.trevor.TvTracker`.

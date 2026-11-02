@@ -49,9 +49,30 @@
                 {
                     show.watchedEpisodeIDs = progress.episodeIDs(through: episode.id)
                 }
+                if let plan = Self.seedPlan(forShowID: details.id),
+                    let next = WatchProgress(
+                        episodes: show.knownEpisodes,
+                        watchedIDs: Set(show.watchedEpisodeIDs),
+                        now: referenceDate
+                    ).nextUp,
+                    let day = calendar.date(
+                        byAdding: .day, value: plan.daysFromNow, to: calendar.startOfDay(for: referenceDate)),
+                    let date = calendar.date(bySettingHour: plan.hour, minute: 0, second: 0, of: day)
+                {
+                    show.watchPlans = [WatchPlan(episode: next, date: date)]
+                }
                 context.insert(show)
             }
             try context.save()
+        }
+
+        /// Plans to watch the next episode: an older show being caught up on, and a watchlist show.
+        static func seedPlan(forShowID id: Int) -> (daysFromNow: Int, hour: Int)? {
+            switch id {
+            case 1006: (1, 20)
+            case 1008: (2, 19)
+            default: nil
+            }
         }
 
         static func seed(

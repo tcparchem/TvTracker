@@ -6,6 +6,7 @@ struct ProgressSection: View {
     let show: TrackedShow
 
     @Environment(ShowLibrary.self) private var library
+    @Environment(\.planEpisode) private var planEpisode
     @State private var isConfirmingClear = false
 
     var body: some View {
@@ -18,6 +19,10 @@ struct ProgressSection: View {
                     Label("You're all caught up", systemImage: "checkmark.seal.fill")
                         .foregroundStyle(.tint)
                         .accessibilityIdentifier("caughtUpLabel")
+                    // The next episode isn't out yet, but it can be planned.
+                    if let upcoming = progress.nextUp {
+                        planButton(for: upcoming)
+                    }
                 }
                 summary(progress)
                 if progress.watchedCount < progress.airedEpisodes.count {
@@ -69,10 +74,37 @@ struct ProgressSection: View {
             .buttonStyle(.glassProminent)
             .controlSize(.large)
             .accessibilityIdentifier("markNextWatchedButton")
+
+            planButton(for: episode)
         }
         .padding(.vertical, 4)
         // The progress bar below belongs with this card, so no line between them.
         .listRowSeparator(.hidden, edges: .bottom)
+    }
+
+    /// Plans when to watch `episode`, or shows the plan with a button to change it.
+    @ViewBuilder
+    private func planButton(for episode: Episode) -> some View {
+        let plan = show.watchPlan(forEpisode: episode.id)
+        Button {
+            planEpisode?(show: show, episode: episode, plan: plan)
+        } label: {
+            if let plan {
+                Label(
+                    "Planned \(plan.date.formatted(.dateTime.weekday().month().day().hour().minute()))",
+                    systemImage: "calendar.badge.clock"
+                )
+                .frame(maxWidth: .infinity)
+            } else {
+                Label(
+                    "Plan to Watch \(episode.code ?? String(localized: "Episode"))…", systemImage: "calendar.badge.plus"
+                )
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .buttonStyle(.glass)
+        .controlSize(.large)
+        .accessibilityIdentifier("planNextButton")
     }
 
     private func summary(_ progress: WatchProgress) -> some View {

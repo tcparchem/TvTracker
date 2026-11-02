@@ -108,4 +108,20 @@ struct DuplicateMergingTests {
         #expect(!first.syncKey.isEmpty)
         #expect(first.syncKey != second.syncKey)
     }
+
+    @Test func plansFromBothCopiesAreKept() throws {
+        let kept = insert(addedDaysAgo: 5, syncKey: "a")
+        let copy = insert(addedDaysAgo: 1, syncKey: "b")
+        let episode = Episode.sample(id: 1, airstamp: now)
+        let other = Episode.sample(id: 2, airstamp: now)
+        kept.watchPlans = [WatchPlan(episode: episode, date: now)]
+        copy.watchPlans = [
+            WatchPlan(episode: episode, date: now.addingTimeInterval(60)), WatchPlan(episode: other, date: now),
+        ]
+
+        library.mergeDuplicates()
+
+        #expect(kept.watchPlans.map(\.episodeID).sorted() == [1, 2])
+        #expect(kept.watchPlan(forEpisode: 1)?.date == now, "The kept record's plan wins for the same episode")
+    }
 }

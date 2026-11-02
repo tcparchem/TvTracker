@@ -77,6 +77,9 @@ public final class ShowLibrary {
         if duplicate.statusChangedAt > kept.statusChangedAt {
             kept.setWatchStatus(duplicate.watchStatus, at: duplicate.statusChangedAt)
         }
+        let plannedEpisodes = Set(kept.watchPlans.map(\.episodeID))
+        kept.watchPlans = (kept.watchPlans + duplicate.watchPlans.filter { !plannedEpisodes.contains($0.episodeID) })
+            .sorted(by: Self.isEarlier)
         kept.customPlatformName = kept.customPlatformName ?? duplicate.customPlatformName
         kept.recommendedBy = kept.recommendedBy ?? duplicate.recommendedBy
         // Turning alerts off is a deliberate choice, so it wins.
@@ -182,6 +185,37 @@ public final class ShowLibrary {
         show.watchedEpisodeIDs = []
         show.marksAiredEpisodesWatchedOnRefresh = false
         save()
+    }
+
+    // MARK: - Watch plans
+
+    /// Plans to watch `episode` at `date`, replacing any earlier plan for the same episode.
+    @discardableResult
+    public func planToWatch(_ episode: Episode, at date: Date, for show: TrackedShow) -> WatchPlan {
+        let plan = WatchPlan(episode: episode, date: date)
+        show.watchPlans = (show.watchPlans.filter { $0.episodeID != episode.id } + [plan]).sorted(by: Self.isEarlier)
+        save()
+        return plan
+    }
+
+    public func reschedulePlan(_ planID: UUID, to date: Date, for show: TrackedShow) {
+        show.watchPlans = show.watchPlans
+            .map { plan in
+                var plan = plan
+                if plan.id == planID { plan.date = date }
+                return plan
+            }
+            .sorted(by: Self.isEarlier)
+        save()
+    }
+
+    public func removePlan(_ planID: UUID, for show: TrackedShow) {
+        show.watchPlans.removeAll { $0.id == planID }
+        save()
+    }
+
+    private static func isEarlier(_ lhs: WatchPlan, _ rhs: WatchPlan) -> Bool {
+        (lhs.date, lhs.episodeID) < (rhs.date, rhs.episodeID)
     }
 
     private func markAiredEpisodesWatched(in show: TrackedShow) {

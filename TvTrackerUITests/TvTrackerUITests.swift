@@ -361,6 +361,75 @@ final class TvTrackerUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["progressSummary"].label.contains("24 of 24"))
     }
 
+    @MainActor
+    func testCalendarFiltersReleasesAndPlans() throws {
+        let app = launch(seeded: true)
+        selectTab(app, "Calendar")
+        app.segmentedControls.buttons["Day"].tap()
+        app.buttons["nextPeriodButton"].tap()
+
+        // Tomorrow: Signal Fire airs, and the user plans to catch up on Glass Orchard S2 E4.
+        let release = row(app, "Signal Fire")
+        let plan = app.buttons["plan-1006-100604"]
+        XCTAssertTrue(plan.waitForExistence(timeout: 5))
+        XCTAssertTrue(release.exists)
+
+        app.buttons["releasesFilter"].tap()
+        XCTAssertTrue(release.waitForNonExistence(timeout: 5), "Releases hidden")
+        XCTAssertTrue(plan.exists)
+
+        app.buttons["plansFilter"].tap()
+        XCTAssertTrue(plan.exists, "The last filter can't be turned off")
+
+        app.buttons["releasesFilter"].tap()
+        app.buttons["plansFilter"].tap()
+        XCTAssertTrue(plan.waitForNonExistence(timeout: 5), "Plans hidden")
+        XCTAssertTrue(release.waitForExistence(timeout: 5))
+        app.buttons["plansFilter"].tap()
+    }
+
+    @MainActor
+    func testPlanningAnEpisodeFromTheCalendar() throws {
+        let app = launch(seeded: true)
+        selectTab(app, "Calendar")
+        app.buttons["planButton"].tap()
+
+        app.buttons["planShowPicker"].tap()
+        app.buttons["Harbor City"].tap()
+        let episodePicker = app.buttons["planEpisodePicker"]
+        XCTAssertTrue(episodePicker.waitForExistence(timeout: 5))
+        let episode = episodePicker.value as? String ?? ""
+        XCTAssertTrue(episode.contains("S1 E2"), "Starts with the next episode: \(episode)")
+        app.buttons["savePlanButton"].tap()
+
+        // The plan is on the selected day, today, at 8 PM.
+        let plan = app.buttons["plan-1004-100402"]
+        scroll(app, toReveal: plan)
+        XCTAssertTrue(plan.label.contains("Planned"), plan.label)
+
+        plan.tap()
+        XCTAssertTrue(app.navigationBars["Edit Plan"].waitForExistence(timeout: 5))
+        app.buttons["removePlanButton"].tap()
+        XCTAssertTrue(plan.waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testPlanningTheNextEpisodeFromTheShowPage() throws {
+        let app = launch(seeded: true)
+
+        row(app, "Harbor City").tap()
+        let planNext = app.buttons["planNextButton"]
+        XCTAssertTrue(planNext.waitForExistence(timeout: 5))
+        XCTAssertTrue(planNext.label.contains("Plan to Watch S1 E2"), planNext.label)
+        planNext.tap()
+
+        XCTAssertTrue(app.navigationBars["Plan to Watch"].waitForExistence(timeout: 5))
+        XCTAssertTrue((app.buttons["planShowPicker"].value as? String ?? "").contains("Harbor City"))
+        app.buttons["savePlanButton"].tap()
+
+        XCTAssertTrue(app.buttons["planNextButton"].label.contains("Planned"), app.buttons["planNextButton"].label)
+    }
+
     // MARK: - Helpers
 
     @MainActor

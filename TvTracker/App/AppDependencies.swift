@@ -144,6 +144,10 @@ nonisolated final class NotificationDelegate: NSObject, UNUserNotificationCenter
             let defaultsSuite = "TvTracker.sample"
             let defaults = UserDefaults(suiteName: defaultsSuite) ?? .standard
             defaults.removePersistentDomain(forName: defaultsSuite)
+            // View choices kept in standard defaults, such as calendar filters, start fresh too.
+            for key in ["calendar.showsReleases", "calendar.showsPlans"] {
+                UserDefaults.standard.removeObject(forKey: key)
+            }
             let dependencies = AppDependencies(
                 modelContainer: try TrackerStore.makeContainer(inMemory: true),
                 catalog: catalog,

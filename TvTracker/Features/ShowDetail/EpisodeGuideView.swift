@@ -36,6 +36,7 @@ private struct GuideList: View {
     let formatter: ReleaseFormatter
 
     @Environment(ShowLibrary.self) private var library
+    @Environment(\.planEpisode) private var planEpisode
 
     var body: some View {
         List {
@@ -93,14 +94,21 @@ private struct GuideList: View {
             let watched = Set(show.watchedEpisodeIDs)
             ForEach(episodes) { episode in
                 let isWatched = watched.contains(episode.id)
+                let plan = show.watchPlan(forEpisode: episode.id)
                 GuideEpisodeRow(
                     episode: episode,
                     formatter: formatter,
                     isWatched: isWatched,
                     isReleased: isReleased(episode),
+                    plannedFor: plan?.date,
                     toggle: { library.setEpisode(episode.id, watched: !isWatched, for: show) }
                 )
                 .contextMenu {
+                    if let scheduled = episode.scheduled, let planEpisode {
+                        Button(plan == nil ? "Plan to Watch…" : "Edit Plan…", systemImage: "calendar.badge.clock") {
+                            planEpisode(show: show, episode: scheduled, plan: plan)
+                        }
+                    }
                     if isReleased(episode) {
                         Button("Mark Watched Up to Here", systemImage: "checkmark.circle.fill") {
                             library.markWatched(through: episode.id, for: show)
@@ -203,6 +211,7 @@ private struct GuideEpisodeRow: View {
     let formatter: ReleaseFormatter
     let isWatched: Bool
     let isReleased: Bool
+    var plannedFor: Date?
     let toggle: () -> Void
 
     @State private var isExpanded = false
@@ -230,6 +239,14 @@ private struct GuideEpisodeRow: View {
                 Text(details)
                     .font(.subheadline)
                     .foregroundStyle(isUpcoming ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                if let plannedFor, !isWatched {
+                    Label(
+                        "Planned \(plannedFor.formatted(.dateTime.weekday().month().day().hour().minute()))",
+                        systemImage: "calendar.badge.clock"
+                    )
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tint)
+                }
                 if let summary = episode.summary {
                     Text(summary)
                         .font(.callout)

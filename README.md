@@ -7,7 +7,8 @@ It syncs your data through your private iCloud account.
 ## Features
 
 - **Watching**: Shows that you watch now. The app puts each show in a group for the release day of its next episode. The groups are **Today**, **Tomorrow**, each day of this week, **Later**, and **No Upcoming Episodes**.
-- **Calendar**: The episodes of your shows in a month view, a week view, or a day view. Each dot on the month grid is one episode. The color of the dot shows the platform.
+- **Calendar**: New episodes of the shows that you watch, and your plans to watch episodes, in a month view, a week view, or a day view. On the month grid, a dot is a new episode and a ring is a plan. The color shows the platform. Use the **Releases** and **My Plans** buttons to show one or both.
+- **Watch plans**: Choose a date and time to watch an episode of any show, old or new. Tap **+** on the calendar, or tap **Plan to Watch** on the show page. Touch and hold an episode in the calendar or the episode guide to plan it. Tap a plan on the calendar to move it or remove it.
 - **Watchlist**: Shows that you want to watch later, for example shows that a friend recommends. You can record the name of the friend.
 - **Watched**: Shows that you finished. The app tells you when a finished show has a new episode. Use the filter button to see only the shows that you finished in one year.
 - **Search**: Find a show by its name. Tap **+** to add the show to **Watching**. Tap **✓** to add a show that you finished: the app marks all of its episodes as watched. Touch and hold **+** to add the show to the **Watchlist**.
@@ -16,7 +17,7 @@ It syncs your data through your private iCloud account.
 - **Episode progress**: The show page shows the next episode to watch and how many episodes you watched. Tap **Mark S2 E4 Watched** to go to the next episode. For a finished show that you started, the **Watching** tab shows "Up next S2 E4". For a show that you are behind on, it shows "1 to watch".
 - **Episode alerts**: One notification on the day of each new episode of a show that you watch. The notification gives the release time in your current time zone.
 - **New season alerts**: A notification when a show that you watch or watched gets a renewal, a new season, or a premiere date. You also get a notification on the day of the premiere.
-- **Settings**: Tap the gear button to turn alerts on or off and to change the alert time.
+- **Settings**: Tap the gear button to turn alerts on or off and to change the alert time. Settings also shows the iCloud status, the time of the last sync, and a **Sync Now** button.
 
 To mark the next episode as watched, touch and hold the show in a list. Then select **Mark S2 E4 Watched**.
 To mark all episodes as watched and move the show to **Watched**, select **Mark Show as Watched**.
@@ -51,7 +52,8 @@ TV Tracker stores your shows with SwiftData and syncs them through the private d
 Only you can read this data. The developer cannot read it.
 If you turn on Advanced Data Protection, iCloud encrypts the data end to end.
 
-- Your shows, watched episodes, watchlist, and notes sync to all of your devices.
+- Your shows, watched episodes, plans, watchlist, and notes sync to all of your devices.
+- **Sync Now** in Settings sends your changes to iCloud and refreshes your shows from TVmaze. Changes from your other devices arrive automatically.
 - If you delete the app, your data stays in iCloud. When you install the app again, your data comes back.
 - Alert settings stay on each device.
 - If you are not signed in to iCloud, the app keeps your data on the device. It starts to sync when you sign in.

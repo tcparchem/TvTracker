@@ -60,11 +60,27 @@ struct EpisodeCalendarTests {
             ])
     }
 
-    @Test func occurrencesAreGroupedByDayAndOrdered() {
-        struct Show {
-            var name: String
-            var episodes: [Episode]
-        }
+    private struct Show {
+        var name: String
+        var episodes: [Episode]
+        var plans: [WatchPlan] = []
+    }
+
+    private func entries(
+        _ shows: [Show],
+        kinds: Set<CalendarEntry<Show>.Kind> = Set(CalendarEntry<Show>.Kind.allCases)
+    ) -> [Date: [CalendarEntry<Show>]] {
+        episodeCalendar.entries(
+            of: shows,
+            episodes: \.episodes,
+            plans: \.plans,
+            name: \.name,
+            in: episodeCalendar.interval(containing: date, scope: .month),
+            kinds: kinds
+        )
+    }
+
+    @Test func releasesAreGroupedByDayAndOrdered() {
         let shows = [
             Show(
                 name: "Late",
@@ -83,15 +99,51 @@ struct EpisodeCalendarTests {
             Show(name: "Earlier Week", episodes: [.sample(id: 5, airstamp: .iso("2026-11-02T01:00:00Z"))]),
         ]
 
-        let byDay = episodeCalendar.occurrences(
-            of: shows,
-            episodes: \.episodes,
-            name: \.name,
-            in: episodeCalendar.interval(containing: date, scope: .month)
-        )
+        let byDay = entries(shows)
 
         #expect(Set(byDay.keys) == [day("2026-11-01"), day("2026-11-05")])
         #expect(byDay[day("2026-11-05")]?.map(\.item.name) == ["Streaming", "Early", "Late"])
-        #expect(byDay[day("2026-11-01")]?.map(\.episode.id) == [5], "9 PM Sunday Eastern")
+        #expect(byDay[day("2026-11-01")]?.map(\.episode?.id) == [5], "9 PM Sunday Eastern")
+        #expect(byDay.values.joined().allSatisfy { $0.kind == .release })
+    }
+
+    @Test func plansAppearOnTheirOwnDayInTimeOrder() {
+        let episode = Episode.sample(id: 7, season: 2, number: 4, airstamp: .iso("2026-10-01T02:00:00Z"))
+        // Watch at 8 PM Eastern on Thursday 5 November, an old episode.
+        let plan = WatchPlan(episode: episode, date: .iso("2026-11-06T01:00:00Z"))
+        let shows = [
+            Show(name: "Old Show", episodes: [episode], plans: [plan]),
+            Show(name: "New Show", episodes: [.sample(id: 3, airstamp: .iso("2026-11-06T02:00:00Z"))]),
+        ]
+
+        let thursday = entries(shows)[day("2026-11-05")] ?? []
+
+        #expect(thursday.map(\.kind) == [.plan, .release], "8 PM plan before the 9 PM release")
+        #expect(thursday.first?.plan == plan)
+        #expect(thursday.first?.episode == episode, "Plans find their episode")
+        #expect(thursday.first?.episodeID == 7)
+        #expect(entries(shows)[day("2026-09-30")] == nil, "The old release is outside the month")
+    }
+
+    @Test func kindsFilterReleasesAndPlans() {
+        let episode = Episode.sample(id: 1, airstamp: .iso("2026-11-03T02:00:00Z"))
+        let shows = [
+            Show(
+                name: "Show", episodes: [episode],
+                plans: [WatchPlan(episode: episode, date: .iso("2026-11-08T01:00:00Z"))])
+        ]
+
+        #expect(entries(shows, kinds: [.release]).values.joined().map(\.kind) == [.release])
+        #expect(entries(shows, kinds: [.plan]).values.joined().map(\.kind) == [.plan])
+        #expect(entries(shows, kinds: []).isEmpty)
+    }
+
+    @Test func releaseAndPlanAtTheSameTimeListTheReleaseFirst() {
+        let episode = Episode.sample(id: 1, airstamp: .iso("2026-11-06T02:00:00Z"))
+        let shows = [
+            Show(name: "Show", episodes: [episode], plans: [WatchPlan(episode: episode, date: episode.airstamp)])
+        ]
+
+        #expect(entries(shows)[day("2026-11-05")]?.map(\.kind) == [.release, .plan])
     }
 }

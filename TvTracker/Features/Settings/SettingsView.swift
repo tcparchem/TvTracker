@@ -129,9 +129,10 @@ struct SettingsView: View {
     }
 }
 
-/// Whether the library syncs with iCloud, and what to do when it can't.
+/// Whether the library syncs with iCloud, when it last synced, and what to do when it can't.
 private struct ICloudSection: View {
     @Environment(ICloudSync.self) private var iCloudSync
+    @Environment(ShowLibrary.self) private var library
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -148,6 +149,14 @@ private struct ICloudSection: View {
             case .syncing:
                 Label("Syncing with iCloud", systemImage: "checkmark.icloud")
                     .foregroundStyle(.tint)
+                lastSynced
+                syncNowButton
+                if let message = iCloudSync.activity.lastErrorMessage {
+                    Label(message, systemImage: "exclamationmark.icloud")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("syncErrorLabel")
+                }
             case .noAccount:
                 Label("Sign in to iCloud to sync your shows", systemImage: "icloud.slash")
                 Button("Open Settings") {
@@ -157,15 +166,45 @@ private struct ICloudSection: View {
                 Label("iCloud is restricted on this device", systemImage: "exclamationmark.icloud")
             case .unavailable:
                 Label("iCloud is unavailable right now", systemImage: "exclamationmark.icloud")
+                syncNowButton
             }
         } header: {
             Text("iCloud")
         } footer: {
             Text(
-                "Your shows, watched episodes, and watchlist sync to your private iCloud account, so they stay after you delete the app. Alert settings stay on each device."
+                "Your shows, watched episodes, plans, and watchlist sync to your private iCloud account, so they stay after you delete the app. Changes from your other devices arrive automatically. Alert settings stay on each device."
             )
         }
         .accessibilityIdentifier("iCloudStatus")
+    }
+
+    /// "Last Synced 2 min ago", kept current while the screen is open.
+    private var lastSynced: some View {
+        TimelineView(.periodic(from: .now, by: 30)) { context in
+            LabeledContent("Last Synced") {
+                if let date = iCloudSync.activity.lastSyncDate {
+                    Text(date.formatted(.relative(presentation: .named, unitsStyle: .abbreviated)))
+                } else {
+                    Text("Not Yet")
+                }
+            }
+            .id(context.date)
+            .accessibilityIdentifier("lastSyncedLabel")
+        }
+    }
+
+    private var syncNowButton: some View {
+        Button {
+            Task { await iCloudSync.syncNow(library: library) }
+        } label: {
+            HStack {
+                Label("Sync Now", systemImage: "arrow.triangle.2.circlepath.icloud")
+                Spacer()
+                if iCloudSync.isSyncing { ProgressView() }
+            }
+        }
+        .disabled(iCloudSync.isSyncing)
+        .accessibilityIdentifier("syncNowButton")
     }
 }
 

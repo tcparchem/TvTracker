@@ -143,4 +143,31 @@ struct MigrationTests {
         #expect(Set(shows.map(\.syncKey)).count == 2, "Each show gets its own sync key")
         #expect(shows.allSatisfy { $0.lastRefreshedAt != nil }, "No refetch is necessary")
     }
+
+    @Test func versionFiveStoreGainsWatchPlans() throws {
+        let directory = URL.temporaryDirectory.appending(path: "MigrationTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "TvTracker.store")
+
+        do {
+            let schema = Schema(versionedSchema: SchemaV5.self)
+            let container = try ModelContainer(
+                for: schema,
+                configurations: ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+            )
+            let show = SchemaV5.TrackedShow(showID: 3, name: "Kept", watchStatusRawValue: "watching", addedAt: .now)
+            show.watchedEpisodeIDs = [1]
+            container.mainContext.insert(show)
+            try container.mainContext.save()
+        }
+
+        let container = try TrackerStore.makeContainer(url: url)
+        let show = try #require(try container.mainContext.fetch(FetchDescriptor<TrackedShow>()).first)
+
+        #expect(show.name == "Kept")
+        #expect(show.watchedEpisodeIDs == [1])
+        #expect(show.watchPlans.isEmpty)
+        #expect(!show.syncKey.isEmpty)
+    }
 }

@@ -136,7 +136,7 @@ Rules:
 ```mermaid
 classDiagram
     class TrackedShow {
-        <<SwiftData model, SchemaV5>>
+        <<SwiftData model, SchemaV6>>
         +Int showID
         +String syncKey
         +String name
@@ -151,6 +151,7 @@ classDiagram
         +String? imdbID
         +String? recommendedBy
         +[Int] watchedEpisodeIDs
+        +[WatchPlan] watchPlans
         +Bool marksAiredEpisodesWatchedOnRefresh
         +Bool notificationsEnabled
         +Date? lastRefreshedAt
@@ -166,6 +167,11 @@ classDiagram
         <<Codable, stored, frozen>>
         weekdays, time, timeZoneIdentifier
     }
+    class WatchPlan {
+        <<Codable, stored, frozen>>
+        id, episodeID, season, number
+        episodeName, date
+    }
     class SeasonSummary {
         <<Codable, stored>>
         id, number, name, episodeCount
@@ -180,6 +186,7 @@ classDiagram
     TrackedShow *-- Episode
     TrackedShow *-- AiringSlot
     TrackedShow *-- SeasonSummary
+    TrackedShow *-- WatchPlan
     ShowDetails ..> TrackedShow : apply()
 ```
 
@@ -216,11 +223,13 @@ stateDiagram-v2
     V2: SchemaV2 (frozen)<br/>+ episodes, notificationsEnabled
     V3: SchemaV3 (frozen)<br/>+ seasons, imdbID, recommendedBy
     V4: SchemaV4 (frozen)<br/>+ watchedEpisodeIDs
-    V5: SchemaV5 (current)<br/>CloudKit rules, + syncKey
+    V5: SchemaV5 (frozen)<br/>CloudKit rules, + syncKey
+    V6: SchemaV6 (current)<br/>+ watchPlans
     V1 --> V2: migrateV1toV2<br/>set lastRefreshedAt = nil
     V2 --> V3: migrateV2toV3<br/>set lastRefreshedAt = nil
     V3 --> V4: migrateV3toV4<br/>set lastRefreshedAt = nil<br/>mark watched shows for backfill
     V4 --> V5: migrateV4toV5<br/>remove unique constraint<br/>give each show a syncKey
+    V5 --> V6: migrateV5toV6<br/>lightweight
 ```
 
 - Each migration sets `lastRefreshedAt` to `nil`. The next refresh then loads the new fields.
@@ -250,6 +259,10 @@ CloudKit sets these rules on `SchemaV5` and all later schemas:
 `mergeDuplicates()` keeps the record with the earliest `addedAt`, then the lowest `syncKey`. All devices thus keep the same record. The merge joins the watched episodes, keeps the most recent status, and keeps an alert opt-out.
 
 `ICloudSync` reads the account status with `CKContainer.accountStatus()`. Settings shows the status. Without an iCloud account, SwiftData keeps the data on the device.
+
+`ICloudSync` also reads `NSPersistentCloudKitContainer.eventChangedNotification`. `SyncActivity` turns these events into the last sync time, the current state, and the last error. Only a successful import or export changes the last sync time. The app keeps the time in `UserDefaults`.
+
+SwiftData has no API to start a sync. **Sync Now** saves the context, which starts an export, and refreshes all shows from TVmaze. Imports from other devices start with a push notification or when the app becomes active.
 - All schema versions store `Episode` and `AiringSlot`. Do not change their fields.
 
 ## Episode progress
@@ -290,6 +303,16 @@ flowchart TD
 - iOS keeps a maximum of 64 scheduled requests for each app. The planner keeps the soonest 60.
 - `PreferencesStore` saves `NotificationPreferences` as JSON in `UserDefaults`. The decoder gives default values to keys that are not in the JSON.
 - A tap on an alert opens the show. `NotificationDelegate` reads `showID` from `userInfo` and calls `AppRouter.open(_:)`.
+
+## Watch plans
+
+A `WatchPlan` is the time when the user plans to watch an episode. `TrackedShow.watchPlans` holds the plans of a show, with a maximum of one plan for each episode.
+
+- `ShowLibrary.planToWatch(_:at:for:)` adds a plan. If the episode has a plan, the new plan replaces it.
+- A plan keeps a copy of the season, number, and title of the episode. Thus, it shows correctly if the episode list is not loaded.
+- Any view can open the planner sheet through the `\.planEpisode` environment action. `RootView` installs the sheet with `.watchPlanner()`.
+
+`EpisodeCalendar.entries(...)` combines releases and plans into `CalendarEntry` values for each day. The `kinds` parameter selects releases, plans, or both. Releases come only from shows with the status `watching`. Plans come from all shows.
 
 ## Calendar and dates
 

@@ -7,7 +7,7 @@ struct MonthGridView: View {
     let month: Date
     let selectedDay: Date
     let today: Date
-    let markers: [Date: [Color]]
+    let markers: [Date: [DayMarker]]
     let select: (Date) -> Void
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
@@ -55,7 +55,7 @@ struct WeekStripView: View {
     let days: [Date]
     let selectedDay: Date
     let today: Date
-    let markers: [Date: [Color]]
+    let markers: [Date: [DayMarker]]
     let select: (Date) -> Void
 
     var body: some View {
@@ -82,7 +82,13 @@ struct WeekStripView: View {
     }
 }
 
-/// A selectable date with up to three episode dots underneath.
+/// One mark under a calendar day: a release (dot) or a plan (ring), in the platform's color.
+struct DayMarker {
+    var color: Color
+    var isPlan: Bool
+}
+
+/// A selectable date with up to three marks underneath.
 struct DayCell: View {
     static let height: CGFloat = 46
 
@@ -90,7 +96,7 @@ struct DayCell: View {
     let label: Text
     let isSelected: Bool
     let isToday: Bool
-    let markers: [Color]
+    let markers: [DayMarker]
     let select: (Date) -> Void
 
     var body: some View {
@@ -109,11 +115,16 @@ struct DayCell: View {
                         }
                     }
                 HStack(spacing: 3) {
-                    ForEach(Array(markers.prefix(3).enumerated()), id: \.offset) { _, color in
-                        Circle().fill(color).frame(width: 5, height: 5)
+                    ForEach(Array(markers.prefix(3).enumerated()), id: \.offset) { _, marker in
+                        // Releases are dots; the user's plans are rings.
+                        if marker.isPlan {
+                            Circle().strokeBorder(marker.color, lineWidth: 1.5).frame(width: 6, height: 6)
+                        } else {
+                            Circle().fill(marker.color).frame(width: 5, height: 5)
+                        }
                     }
                 }
-                .frame(height: 5)
+                .frame(height: 6)
             }
             .frame(maxWidth: .infinity, minHeight: Self.height)
             .contentShape(.rect)
@@ -132,7 +143,14 @@ struct DayCell: View {
 
     private var accessibilityLabel: Text {
         let date = Text(day, format: .dateTime.weekday(.wide).month(.wide).day())
-        return markers.isEmpty ? date : Text("\(date), \(markers.count) episodes")
+        let plans = markers.count(where: \.isPlan)
+        let releases = markers.count - plans
+        return switch (releases, plans) {
+        case (0, 0): date
+        case (_, 0): Text("\(date), \(releases) new episodes")
+        case (0, _): Text("\(date), \(plans) planned")
+        default: Text("\(date), \(releases) new episodes, \(plans) planned")
+        }
     }
 }
 
@@ -179,5 +197,60 @@ struct CalendarEpisodeRow: View {
 
     private var episodeTitle: String {
         [episode.code, episode.name.isEmpty ? nil : episode.name].compactMap(\.self).joined(separator: " · ")
+    }
+}
+
+/// The user's plan to watch an episode: their time, the show and the episode.
+struct CalendarPlanRow: View {
+    let show: TrackedShow
+    let plan: WatchPlan
+    let isWatched: Bool
+
+    @ScaledMetric(relativeTo: .headline) private var posterWidth: CGFloat = 36
+
+    var body: some View {
+        HStack(spacing: 12) {
+            PosterView(url: show.thumbnailURL, width: posterWidth)
+                .overlay(alignment: .bottomTrailing) {
+                    Image(systemName: "calendar.badge.clock")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(.white)
+                        .padding(3)
+                        .background(.tint, in: .circle)
+                        .offset(x: 6, y: 6)
+                }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(show.name)
+                    .font(.headline)
+                    .lineLimit(1)
+                Text(
+                    [plan.code, plan.episodeName.isEmpty ? nil : plan.episodeName].compactMap(\.self).joined(
+                        separator: " · ")
+                )
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                Text(isWatched ? "Watched" : "Planned")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tint)
+            }
+            Spacer(minLength: 8)
+            VStack(alignment: .trailing, spacing: 4) {
+                Text(plan.date, format: .dateTime.hour().minute())
+                    .font(.subheadline.weight(.medium))
+                    .monospacedDigit()
+                    .foregroundStyle(.tint)
+                if isWatched {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(.tint)
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+        .padding(.vertical, 2)
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(Text("Edits the plan"))
+        .accessibilityIdentifier("plan-\(show.showID)-\(plan.episodeID)")
     }
 }
