@@ -216,15 +216,15 @@ final class TvTrackerUITests: XCTestCase {
         XCTAssertTrue(guideLink.label.contains("3 Seasons"), guideLink.label)
         guideLink.tap()
 
-        XCTAssertTrue(app.buttons["season-3"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["season-3"].isSelected, "Starts on the latest season")
-        XCTAssertTrue(seasonHeader(app, 3).waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Chapter 1"].waitForExistence(timeout: 5))
-
-        app.buttons["season-1"].tap()
-        XCTAssertTrue(app.buttons["season-1"].isSelected)
+        XCTAssertTrue(app.buttons["season-1"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["season-1"].isSelected, "Starts on the season of the next episode to watch")
         XCTAssertTrue(seasonHeader(app, 1).waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Chapter 1"].waitForExistence(timeout: 5))
+
+        app.buttons["season-3"].tap()
+        XCTAssertTrue(app.buttons["season-3"].isSelected)
+        XCTAssertTrue(seasonHeader(app, 3).waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Episode 1"].waitForExistence(timeout: 5), "Later titles are spoilers")
     }
 
     @MainActor

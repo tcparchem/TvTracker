@@ -6,6 +6,7 @@ struct EpisodeGuideView: View {
     let show: TrackedShow
 
     @Environment(\.showCatalog) private var catalog
+    @Environment(ShowLibrary.self) private var library
     @State private var guide: EpisodeGuide?
 
     var body: some View {
@@ -24,7 +25,9 @@ struct EpisodeGuideView: View {
             guide = EpisodeGuide(
                 catalog: catalog,
                 seasons: show.seasons,
-                preferredSeason: show.nextEpisode?.season ?? show.previousEpisode?.season
+                // The season of the next episode to watch, else the one airing now.
+                preferredSeason: library.progress(for: show).nextUp?.season ?? show.nextEpisode?.season
+                    ?? show.previousEpisode?.season
             )
         }
     }
