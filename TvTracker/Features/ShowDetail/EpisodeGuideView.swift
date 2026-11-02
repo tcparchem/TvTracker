@@ -36,6 +36,7 @@ private struct GuideList: View {
     let formatter: ReleaseFormatter
 
     @Environment(ShowLibrary.self) private var library
+    @Environment(PreferencesStore.self) private var preferences
     @Environment(\.planEpisode) private var planEpisode
 
     var body: some View {
@@ -92,6 +93,7 @@ private struct GuideList: View {
                 .foregroundStyle(.secondary)
         case .loaded(let episodes):
             let watched = Set(show.watchedEpisodeIDs)
+            let progress = library.progress(for: show)
             ForEach(episodes) { episode in
                 let isWatched = watched.contains(episode.id)
                 let plan = show.watchPlan(forEpisode: episode.id)
@@ -100,6 +102,11 @@ private struct GuideList: View {
                     formatter: formatter,
                     isWatched: isWatched,
                     isReleased: isReleased(episode),
+                    isSpoiler: SpoilerPolicy.hidesDetails(
+                        of: episode.id,
+                        in: progress,
+                        isEnabled: preferences.display.hidesSpoilers
+                    ),
                     plannedFor: plan?.date,
                     toggle: { library.setEpisode(episode.id, watched: !isWatched, for: show) }
                 )
@@ -211,10 +218,15 @@ private struct GuideEpisodeRow: View {
     let formatter: ReleaseFormatter
     let isWatched: Bool
     let isReleased: Bool
+    /// The title and summary could spoil the show, so they stay hidden until revealed.
+    var isSpoiler = false
     var plannedFor: Date?
     let toggle: () -> Void
 
     @State private var isExpanded = false
+    @State private var isRevealed = false
+
+    private var hidesDetails: Bool { isSpoiler && !isRevealed }
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
@@ -233,7 +245,7 @@ private struct GuideEpisodeRow: View {
             .sensoryFeedback(.selection, trigger: isWatched)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(episode.name.isEmpty ? String(localized: "To Be Announced") : episode.name)
+                Text(title)
                     .font(.headline)
                     .foregroundStyle(isUpcoming || isWatched ? .secondary : .primary)
                 Text(details)
@@ -247,7 +259,12 @@ private struct GuideEpisodeRow: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.tint)
                 }
-                if let summary = episode.summary {
+                if hidesDetails {
+                    Label("Hidden to avoid spoilers. Tap to show.", systemImage: "eye.slash")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("spoilerHint-\(episode.id)")
+                } else if let summary = episode.summary {
                     Text(summary)
                         .font(.callout)
                         .foregroundStyle(.secondary)
@@ -256,6 +273,10 @@ private struct GuideEpisodeRow: View {
             }
             .contentShape(.rect)
             .onTapGesture {
+                if hidesDetails {
+                    withAnimation(.snappy) { isRevealed = true }
+                    return
+                }
                 guard episode.summary != nil else { return }
                 withAnimation(.snappy) { isExpanded.toggle() }
             }
@@ -270,6 +291,13 @@ private struct GuideEpisodeRow: View {
         guard let scheduled = episode.scheduled else { return true }
         return formatter.schedule.window(for: scheduled) != .unscheduled
             && scheduled.releaseDay(in: formatter.calendar) >= formatter.calendar.startOfDay(for: formatter.now)
+    }
+
+    private var title: String {
+        if hidesDetails {
+            return episode.number.map { String(localized: "Episode \($0)") } ?? String(localized: "Special")
+        }
+        return episode.name.isEmpty ? String(localized: "To Be Announced") : episode.name
     }
 
     /// "E5 · Sep 1, 2026 · 50 min"

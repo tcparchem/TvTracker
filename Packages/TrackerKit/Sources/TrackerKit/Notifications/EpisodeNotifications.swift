@@ -129,7 +129,8 @@ public final class EpisodeNotifications {
                 showName: show.name,
                 platformName: show.displayPlatformName,
                 episodes: show.knownEpisodes,
-                scope: scope
+                scope: scope,
+                hiddenEpisodeIDs: hiddenEpisodeIDs(of: show)
             )
         }
     }
@@ -144,9 +145,15 @@ public final class EpisodeNotifications {
                 showName: show.name,
                 platformName: show.displayPlatformName,
                 plans: show.watchPlans,
-                watchedEpisodeIDs: Set(show.watchedEpisodeIDs)
+                watchedEpisodeIDs: Set(show.watchedEpisodeIDs),
+                hiddenEpisodeIDs: hiddenEpisodeIDs(of: show)
             )
         }
+    }
+
+    private func hiddenEpisodeIDs(of show: TrackedShow) -> Set<Int> {
+        let progress = WatchProgress(episodes: show.knownEpisodes, watchedIDs: Set(show.watchedEpisodeIDs), now: now())
+        return SpoilerPolicy.hiddenEpisodeIDs(in: progress, isEnabled: preferences.display.hidesSpoilers)
     }
 
     private func trackedShow(id: Int) -> TrackedShow? {

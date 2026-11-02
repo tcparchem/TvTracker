@@ -8,6 +8,7 @@ struct CalendarView: View {
     var findShows: () -> Void
 
     @Environment(ShowLibrary.self) private var library
+    @Environment(PreferencesStore.self) private var preferences
     @Environment(\.planEpisode) private var planEpisode
     @Query(sort: \TrackedShow.name) private var shows: [TrackedShow]
     @State private var scope = EpisodeCalendar.Scope.month
@@ -166,6 +167,10 @@ struct CalendarView: View {
             }
             ForEach(entries) { entry in
                 let isWatched = entry.episodeID.map(entry.item.watchedEpisodeIDs.contains) ?? false
+                let hidesTitle =
+                    entry.episodeID.map {
+                        library.hidesSpoilers(of: $0, in: entry.item, preferences: preferences)
+                    } ?? false
                 switch entry.kind {
                 case .release:
                     if let episode = entry.episode {
@@ -174,7 +179,8 @@ struct CalendarView: View {
                                 show: entry.item,
                                 episode: episode,
                                 formatter: formatter,
-                                isWatched: isWatched
+                                isWatched: isWatched,
+                                hidesTitle: hidesTitle
                             )
                         }
                         .showStatusActions(for: entry.item, episode: episode)
@@ -184,7 +190,7 @@ struct CalendarView: View {
                         Button {
                             planEpisode?(show: entry.item, episode: entry.episode, plan: plan)
                         } label: {
-                            CalendarPlanRow(show: entry.item, plan: plan, isWatched: isWatched)
+                            CalendarPlanRow(show: entry.item, plan: plan, isWatched: isWatched, hidesTitle: hidesTitle)
                         }
                         .buttonStyle(.plain)
                         .contextMenu {

@@ -36,6 +36,17 @@ struct PreferencesStoreTests {
         #expect(preferences.planRemindersEnabled)
     }
 
+    @Test func displayPreferencesPersistAndReportChanges() {
+        let store = PreferencesStore(defaults: defaults)
+        var changes = 0
+        store.onChange = { changes += 1 }
+
+        store.display.hidesSpoilers = false
+
+        #expect(changes == 1, "Alerts depend on spoiler settings")
+        #expect(!PreferencesStore(defaults: defaults).display.hidesSpoilers)
+    }
+
     @Test func persistsChangesAndReportsThem() {
         let store = PreferencesStore(defaults: defaults)
         var changes = 0

@@ -42,7 +42,8 @@ public struct NotificationPreferences: Codable, Equatable, Sendable {
     }
 }
 
-/// Persists `NotificationPreferences` in user defaults, which never leave the device.
+/// Persists `NotificationPreferences` and `DisplayPreferences` in user defaults, which never leave
+/// the device.
 @MainActor
 @Observable
 public final class PreferencesStore {
@@ -53,6 +54,17 @@ public final class PreferencesStore {
             onChange?()
         }
     }
+
+    public var display: DisplayPreferences {
+        didSet {
+            guard display != oldValue else { return }
+            defaults.set(try? JSONEncoder().encode(display), forKey: Self.displayKey)
+            // Alert text depends on spoiler settings.
+            onChange?()
+        }
+    }
+
+    static let displayKey = "displayPreferences"
 
     /// Called after the preferences change, such as to reschedule notifications.
     @ObservationIgnored public var onChange: (() -> Void)?
@@ -65,6 +77,11 @@ public final class PreferencesStore {
         notifications =
             defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(NotificationPreferences.self, from: $0) }
             ?? NotificationPreferences()
+        display =
+            defaults.data(forKey: Self.displayKey).flatMap {
+                try? JSONDecoder().decode(DisplayPreferences.self, from: $0)
+            }
+            ?? DisplayPreferences()
     }
 
     private func save() {

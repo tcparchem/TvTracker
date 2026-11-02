@@ -433,6 +433,45 @@ final class TvTrackerUITests: XCTestCase {
         XCTAssertTrue(app.buttons["planNextButton"].label.contains("Planned"), app.buttons["planNextButton"].label)
     }
 
+    @MainActor
+    func testSpoilersStayHiddenUntilRevealed() throws {
+        let app = launch(seeded: true)
+
+        // Harbor City: episode 1 watched, episode 2 next, episode 3 would be a spoiler.
+        row(app, "Harbor City").tap()
+        let guideLink = app.buttons["episodeGuideLink"]
+        scroll(app, toReveal: guideLink)
+        guideLink.tap()
+
+        XCTAssertTrue(app.staticTexts["Chapter 2"].waitForExistence(timeout: 5), "The next episode stays visible")
+        XCTAssertFalse(app.staticTexts["Chapter 3"].exists)
+        XCTAssertTrue(app.staticTexts["Episode 3"].exists)
+        let hint = app.descendants(matching: .any).matching(identifier: "spoilerHint-100403").firstMatch
+        XCTAssertTrue(hint.exists)
+
+        hint.tap()
+        XCTAssertTrue(app.staticTexts["Chapter 3"].waitForExistence(timeout: 5), "Tapping reveals one episode")
+        XCTAssertFalse(app.staticTexts["Chapter 4"].exists)
+    }
+
+    @MainActor
+    func testSpoilerHidingCanBeTurnedOff() throws {
+        let app = launch(seeded: true)
+
+        app.buttons["settingsButton"].tap()
+        let toggle = app.switches["hideSpoilersToggle"]
+        scroll(app, toReveal: toggle)
+        XCTAssertEqual(toggle.value as? String, "1", "On by default")
+        toggle.switches.firstMatch.tap()
+        app.buttons["closeSettingsButton"].tap()
+
+        row(app, "Harbor City").tap()
+        let guideLink = app.buttons["episodeGuideLink"]
+        scroll(app, toReveal: guideLink)
+        guideLink.tap()
+        XCTAssertTrue(app.staticTexts["Chapter 3"].waitForExistence(timeout: 5))
+    }
+
     // MARK: - Helpers
 
     @MainActor

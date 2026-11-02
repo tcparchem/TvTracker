@@ -306,6 +306,14 @@ flowchart TD
 - `PreferencesStore` saves `NotificationPreferences` as JSON in `UserDefaults`. The decoder gives default values to keys that are not in the JSON.
 - A tap on an alert opens the show. `NotificationDelegate` reads `showID` from `userInfo` and calls `AppRouter.open(_:)`.
 
+## Spoiler protection
+
+`SpoilerPolicy.hidesDetails(of:in:isEnabled:)` decides if the title and summary of an episode are a spoiler. An episode is a spoiler when the user did not watch it and it is not the next episode (`WatchProgress.nextUp`).
+
+- `DisplayPreferences.hidesSpoilers` turns the rule on or off. `PreferencesStore` keeps it on each device. The default is on.
+- Views use `EpisodeText.title(code:name:hidesName:)`. A hidden title shows only the episode code.
+- `EpisodeNotifications` gives `hiddenEpisodeIDs` to `NotificationPlanner`. Thus, alerts on the Lock Screen do not show spoiler titles.
+
 ## Watch plans
 
 A `WatchPlan` is the time when the user plans to watch an episode. `TrackedShow.watchPlans` holds the plans of a show, with a maximum of one plan for each episode.

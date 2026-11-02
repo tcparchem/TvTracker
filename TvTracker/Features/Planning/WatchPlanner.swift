@@ -55,6 +55,7 @@ struct PlanEpisodeSheet: View {
     let request: PlanRequest
 
     @Environment(ShowLibrary.self) private var library
+    @Environment(PreferencesStore.self) private var preferences
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \TrackedShow.name) private var shows: [TrackedShow]
     @State private var showID: Int?
@@ -135,14 +136,21 @@ struct PlanEpisodeSheet: View {
 
     private func episodePicker(for show: TrackedShow) -> some View {
         let watched = Set(show.watchedEpisodeIDs)
+        let hidden = SpoilerPolicy.hiddenEpisodeIDs(
+            in: library.progress(for: show),
+            isEnabled: preferences.display.hidesSpoilers
+        )
         let bySeason = Dictionary(grouping: show.knownEpisodes) { $0.season ?? 0 }
         return Picker("Episode", selection: $episodeID) {
             ForEach(bySeason.keys.sorted(), id: \.self) { season in
                 Section(season == 0 ? String(localized: "Specials") : String(localized: "Season \(season)")) {
                     ForEach(bySeason[season] ?? []) { episode in
                         Label(
-                            [episode.code, episode.name.isEmpty ? nil : episode.name].compactMap(\.self)
-                                .joined(separator: " · "),
+                            EpisodeText.title(
+                                code: episode.code,
+                                name: episode.name,
+                                hidesName: hidden.contains(episode.id)
+                            ),
                             systemImage: watched.contains(episode.id) ? "checkmark.circle.fill" : "circle"
                         )
                         .tag(Int?.some(episode.id))

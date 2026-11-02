@@ -33,19 +33,23 @@ public struct PlanReminderSource: Sendable {
     public var platformName: String?
     public var plans: [WatchPlan]
     public var watchedEpisodeIDs: Set<Int>
+    /// Episodes whose titles would be spoilers, so reminders leave them out.
+    public var hiddenEpisodeIDs: Set<Int>
 
     public init(
         showID: Int,
         showName: String,
         platformName: String?,
         plans: [WatchPlan],
-        watchedEpisodeIDs: Set<Int>
+        watchedEpisodeIDs: Set<Int>,
+        hiddenEpisodeIDs: Set<Int> = []
     ) {
         self.showID = showID
         self.showName = showName
         self.platformName = platformName
         self.plans = plans
         self.watchedEpisodeIDs = watchedEpisodeIDs
+        self.hiddenEpisodeIDs = hiddenEpisodeIDs
     }
 }
 
@@ -63,19 +67,23 @@ public struct NotificationSource: Sendable {
     public var platformName: String?
     public var episodes: [Episode]
     public var scope: Scope
+    /// Episodes whose titles would be spoilers, so alerts leave them out.
+    public var hiddenEpisodeIDs: Set<Int>
 
     public init(
         showID: Int,
         showName: String,
         platformName: String?,
         episodes: [Episode],
-        scope: Scope = .allEpisodes
+        scope: Scope = .allEpisodes,
+        hiddenEpisodeIDs: Set<Int> = []
     ) {
         self.showID = showID
         self.showName = showName
         self.platformName = platformName
         self.episodes = episodes
         self.scope = scope
+        self.hiddenEpisodeIDs = hiddenEpisodeIDs
     }
 }
 
@@ -178,14 +186,22 @@ public struct NotificationPlanner: Sendable {
             id: PlannedNotification.planIdentifierPrefix + plan.id.uuidString,
             showID: source.showID,
             title: String(localized: "Time to watch \(source.showName)", bundle: .module, locale: locale),
-            subtitle: [plan.code, plan.episodeName.isEmpty ? nil : plan.episodeName].compactMap(\.self)
-                .joined(separator: " · "),
+            subtitle: Self.subtitle(
+                code: plan.code,
+                name: plan.episodeName,
+                hidesName: source.hiddenEpisodeIDs.contains(plan.episodeID)
+            ),
             body: body,
             fireDate: plan.date,
             fireComponents: calendar.dateComponents([.year, .month, .day, .hour, .minute], from: plan.date),
             episodeID: plan.episodeID,
             categoryIdentifier: PlannedNotification.watchPlanCategory
         )
+    }
+
+    /// "S2 E4 · Title", or just "S2 E4" when the title would be a spoiler.
+    static func subtitle(code: String?, name: String, hidesName: Bool) -> String {
+        [code, name.isEmpty || hidesName ? nil : name].compactMap(\.self).joined(separator: " · ")
     }
 
     static func isLaterSeasonPremiere(_ episode: Episode) -> Bool {
@@ -214,8 +230,11 @@ public struct NotificationPlanner: Sendable {
             id: PlannedNotification.identifierPrefix + String(episode.id),
             showID: source.showID,
             title: source.showName,
-            subtitle: [episode.code, episode.name.isEmpty ? nil : episode.name].compactMap(\.self)
-                .joined(separator: " · "),
+            subtitle: Self.subtitle(
+                code: episode.code,
+                name: episode.name,
+                hidesName: source.hiddenEpisodeIDs.contains(episode.id)
+            ),
             body: body(for: episode, platform: source.platformName, firingAt: fireDate),
             fireDate: fireDate,
             fireComponents: calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fireDate)

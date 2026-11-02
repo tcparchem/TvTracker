@@ -213,4 +213,18 @@ struct NotificationPlannerTests {
 
         #expect(notifications.map(\.id) == ["plan-\(plan.id.uuidString)", "episode-1"])
     }
+
+    @Test func spoilerTitlesAreLeftOutOfAlerts() throws {
+        let episode = Episode.sample(id: 42, season: 1, number: 7, airstamp: .iso("2026-11-06T02:00:00Z"))
+        var hidden = source([episode])
+        hidden.hiddenEpisodeIDs = [42]
+        let plan = WatchPlan(episode: episode, date: .iso("2026-11-03T01:00:00Z"))
+        var reminder = reminderSource([plan])
+        reminder.hiddenEpisodeIDs = [42]
+
+        let notifications = planner.plan(
+            for: [hidden], reminders: [reminder], preferences: NotificationPreferences(), now: now)
+
+        #expect(notifications.map(\.subtitle) == ["S1 E7", "S1 E7"])
+    }
 }

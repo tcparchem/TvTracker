@@ -45,6 +45,17 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Toggle("Hide Spoilers", isOn: $preferences.display.hidesSpoilers)
+                        .accessibilityIdentifier("hideSpoilersToggle")
+                } header: {
+                    Text("Spoilers")
+                } footer: {
+                    Text(
+                        "Hides the titles and summaries of episodes after your next one, until you watch them. Tap a hidden episode in the episode guide to show it."
+                    )
+                }
+
+                Section {
                     Toggle("Plan Reminders", isOn: $preferences.notifications.planRemindersEnabled)
                         .accessibilityIdentifier("planRemindersToggle")
                 } header: {

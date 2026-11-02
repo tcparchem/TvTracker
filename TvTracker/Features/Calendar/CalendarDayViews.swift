@@ -160,6 +160,7 @@ struct CalendarEpisodeRow: View {
     let episode: Episode
     let formatter: ReleaseFormatter
     var isWatched = false
+    var hidesTitle = false
 
     @ScaledMetric(relativeTo: .headline) private var posterWidth: CGFloat = 36
 
@@ -196,7 +197,7 @@ struct CalendarEpisodeRow: View {
     }
 
     private var episodeTitle: String {
-        [episode.code, episode.name.isEmpty ? nil : episode.name].compactMap(\.self).joined(separator: " · ")
+        EpisodeText.title(code: episode.code, name: episode.name, hidesName: hidesTitle)
     }
 }
 
@@ -205,6 +206,7 @@ struct CalendarPlanRow: View {
     let show: TrackedShow
     let plan: WatchPlan
     let isWatched: Bool
+    var hidesTitle = false
 
     @ScaledMetric(relativeTo: .headline) private var posterWidth: CGFloat = 36
 
@@ -224,8 +226,7 @@ struct CalendarPlanRow: View {
                     .font(.headline)
                     .lineLimit(1)
                 Text(
-                    [plan.code, plan.episodeName.isEmpty ? nil : plan.episodeName].compactMap(\.self).joined(
-                        separator: " · ")
+                    EpisodeText.title(code: plan.code, name: plan.episodeName, hidesName: hidesTitle)
                 )
                 .font(.subheadline)
                 .foregroundStyle(.secondary)

@@ -51,13 +51,23 @@ struct ShowDetailView: View {
             }
             if let upcomingEpisode {
                 Section("Next Episode") {
-                    EpisodeSummary(episode: upcomingEpisode, formatter: formatter, showsRelativeDate: true)
+                    EpisodeSummary(
+                        episode: upcomingEpisode,
+                        formatter: formatter,
+                        showsRelativeDate: true,
+                        hidesName: library.hidesSpoilers(of: upcomingEpisode.id, in: show, preferences: preferences)
+                    )
                 }
             }
 
             if let episode = show.previousEpisode {
                 Section("Last Episode") {
-                    EpisodeSummary(episode: episode, formatter: formatter, showsRelativeDate: false)
+                    EpisodeSummary(
+                        episode: episode,
+                        formatter: formatter,
+                        showsRelativeDate: false,
+                        hidesName: library.hidesSpoilers(of: episode.id, in: show, preferences: preferences)
+                    )
                 }
             }
 
@@ -273,6 +283,7 @@ private struct EpisodeSummary: View {
     let episode: Episode
     let formatter: ReleaseFormatter
     let showsRelativeDate: Bool
+    var hidesName = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
@@ -294,9 +305,7 @@ private struct EpisodeSummary: View {
     }
 
     private var title: String {
-        [episode.code, episode.name.isEmpty ? nil : episode.name]
-            .compactMap(\.self)
-            .joined(separator: " · ")
+        EpisodeText.title(code: episode.code, name: episode.name, hidesName: hidesName)
     }
 }
 
