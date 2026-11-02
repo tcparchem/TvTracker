@@ -8,6 +8,7 @@ struct ShowDetailView: View {
 
     @Environment(ShowLibrary.self) private var library
     @Environment(PreferencesStore.self) private var preferences
+    @Environment(\.whereToWatch) private var whereToWatch
     @Environment(\.dismiss) private var dismiss
     @State private var isConfirmingRemoval = false
     @State private var isRemoving = false
@@ -80,6 +81,10 @@ struct ShowDetailView: View {
                     }
                     .accessibilityIdentifier("episodeGuideLink")
                 }
+            }
+
+            if let whereToWatch, let imdbID = show.imdbID {
+                WhereToWatchSection(show: show, imdbID: imdbID, whereToWatch: whereToWatch)
             }
 
             Section("Schedule") {
@@ -169,6 +174,10 @@ struct ShowDetailView: View {
         }
         .onChange(of: editingField) { _, field in
             if field == nil { saveDrafts() }
+        }
+        .onChange(of: show.customPlatformName) { _, name in
+            // The platform can change elsewhere, such as in Where to Watch.
+            if editingField != .platform { platformDraft = name ?? "" }
         }
         .onDisappear {
             // Deleting only once the view is gone avoids rendering a deleted model.

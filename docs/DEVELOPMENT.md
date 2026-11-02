@@ -108,6 +108,15 @@ WARNING: Do not change the fields of `Episode` or `AiringSlot`. All schema versi
 4. Change `AppDependencies.makeForLaunch()` to use the new type.
 5. If the source must have an API key, do not put the key in the repository. Ask the owner how to supply the key.
 
+## Add an API key
+
+1. Add the build setting with an empty value to `Config/TvTracker.xcconfig`.
+2. Add the setting with a placeholder value to `Config/Secrets.example.xcconfig`.
+3. Add a key to `TvTracker/Info.plist` with the value `$(SETTING_NAME)`.
+4. Read the key with `Bundle.main.object(forInfoDictionaryKey:)`. Use `TMDBClient.accessToken(fromBuildSetting:)` as an example. It ignores an empty value.
+5. If the API sends the key in a header, add the header name to `NetworkLog.secretHeaders`.
+6. Make the feature operate without the key. UI tests and other developers do not have it.
+
 ## Add a developer tool
 
 1. Put the tool code in `TvTracker/Features/Developer`.

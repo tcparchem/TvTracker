@@ -28,12 +28,14 @@ flowchart TB
         Guide["Guide<br/>EpisodeGuide"]
         Search["Search<br/>ShowSearch"]
         Sched["Scheduling<br/>ReleaseSchedule, EpisodeCalendar,<br/>ReleaseFormatter"]
-        Net["Networking<br/>ShowCatalog, TVMazeClient"]
+        Net["Networking<br/>ShowCatalog, TVMazeClient,<br/>TMDBClient"]
+        Stream["Streaming<br/>WhereToWatch"]
         Store["Persistence<br/>SchemaV1-V6, TrackerStore"]
         Widgets["Widgets<br/>WidgetSnapshot, WidgetStore"]
         Domain["Domain<br/>value types"]
     end
     TVmaze[("TVmaze API")]
+    TMDB[("TMDB API")]
     Disk[("SwiftData store")]
     UN[["UNUserNotificationCenter"]]
 
@@ -46,6 +48,9 @@ flowchart TB
     Guide --> Net
     Search --> Net
     Net --> TVmaze
+    Net --> TMDB
+    Deps --> Stream
+    Stream --> Net
     Store --> Disk
     Disk <-->|"CloudKit sync"| ICloud[("Private iCloud database")]
     Notify --> UN
@@ -64,7 +69,8 @@ All `TrackerKit` modules use the `Domain` types. The diagram does not show these
 | `TvTracker/Intents` | App Intents for Siri, Shortcuts, and Spotlight | `ShowEntity`, `WhatsOnTonightIntent`, `TvTrackerShortcuts` |
 | `TvTracker/Features/Developer` | Developer menu and shake detection (`DEBUG` only) | `DeveloperMenuView`, `NetworkTrafficView`, `developerMenuOnShake()` |
 | `TrackerKit/Domain` | Value types and protocols | `ShowDetails`, `Episode`, `SeasonSummary`, `GuideEpisode`, `WatchStatus`, `ShowCatalog` |
-| `TrackerKit/Networking` | TVmaze HTTP client, wire types, and the map from wire types to domain types | `TVMazeClient`, `HTTPClient`, `TVMaze*` DTOs |
+| `TrackerKit/Networking` | HTTP clients for TVmaze and TMDB, wire types, and the map from wire types to domain types | `TVMazeClient`, `TMDBClient`, `APITransport`, `HTTPClient` |
+| `TrackerKit/Streaming` | Where to watch a show, loaded on demand | `WhereToWatch` |
 | `TrackerKit/Persistence` | SwiftData schemas, migration, CloudKit configuration | `SchemaV6.TrackedShow`, `TrackerMigrationPlan`, `TrackerStore` |
 | `TrackerKit/Library` | All changes to tracked shows, refresh, news, watch history | `ShowLibrary`, `RefreshPolicy`, `SeasonChangeDetector`, `ShowEvent`, `WatchHistory`, `WatchProgress` |
 | `TrackerKit/Diagnostics` | In-memory log of HTTP requests for the developer menu | `NetworkLog`, `NetworkRecorder`, `NetworkLogEntry` |
@@ -339,6 +345,18 @@ The app target defines App Intents in `TvTracker/Intents`:
 - `IntentAnswers` in TrackerKit makes all of the answer text. Thus, unit tests can examine the text.
 - Each time the app becomes active, `ShowIndexing` updates Spotlight and the show names for Siri.
 
+## Where to watch
+
+`TMDBClient` is a `WatchProviderCatalog`. It finds a show by its IMDb identifier with `/find/{imdb_id}`, then reads `/tv/{id}/watch/providers`. TMDB gets these data from JustWatch.
+
+- The token comes from the build setting `TMDB_READ_ACCESS_TOKEN` in `Config/Secrets.xcconfig`, which git ignores. `Info.plist` copies it into the key `TMDBReadAccessToken`.
+- If there is no token, `AppDependencies.whereToWatch` is `nil` and the show page does not show the section.
+- `WhereToWatch` keeps the results in memory for 6 hours. It does not store them, because offers change frequently.
+- The region is the region of the device locale. If the locale has no country, the region is `US`.
+- `APITransport` sends the requests for `TVMazeClient` and `TMDBClient`. It retries rate-limited requests.
+- `NetworkLog` replaces the `Authorization` header with `<redacted>`. Thus, the developer menu does not show the token.
+- In UI tests, `SampleWatchProviders` gives made-up offers.
+
 ## Widgets
 
 The widget extension does not open the SwiftData store. Two processes that use one CloudKit store can cause sync errors. The app and the extension share files in the App Group container `group.com.trevor.TvTracker` through `WidgetStore`:
@@ -423,3 +441,7 @@ A `WatchPlan` is the time when the user plans to watch an episode. `TrackedShow.
 | Swift concurrency | <https://docs.swift.org/swift-book/documentation/the-swift-programming-language/concurrency/> |
 | swift-format | <https://github.com/swiftlang/swift-format> |
 | TVmaze API | <https://www.tvmaze.com/api> |
+| TMDB API | <https://developer.themoviedb.org/docs/getting-started> |
+| TMDB watch providers | <https://developer.themoviedb.org/reference/tv-series-watch-providers> |
+| TMDB find by IMDb ID | <https://developer.themoviedb.org/reference/find-by-id> |
+| Xcode build configuration files | <https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project> |

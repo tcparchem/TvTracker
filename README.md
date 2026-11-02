@@ -13,6 +13,7 @@ It syncs your data through your private iCloud account.
 - **Watched**: Shows that you finished. The app tells you when a finished show has a new episode. Use the filter button to see only the shows that you finished in one year.
 - **Search**: Find a show by its name. Tap **+** to add the show to **Watching**. Tap **✓** to add a show that you finished: the app marks all of its episodes as watched. Touch and hold **+** to add the show to the **Watchlist**.
 - **Show page**: The next episode, the last episode, and the weekly time slot in your time zone. The page also has links to IMDb and TVmaze, and a platform that you can change.
+- **Where to Watch**: The show page shows the streaming services that have the show in your country, and the stores that sell it. Touch and hold a service, then tap **Watch on** to make it the platform of the show. This feature operates only with a TMDB token. Refer to [Add the TMDB token](#add-the-tmdb-token).
 - **Episode guide**: All seasons and episodes of a show, with dates, runtimes, and summaries. This includes shows that have ended. Tap the circle on an episode to mark it as watched.
 - **Apple Calendar**: Turn on **Add Plans to Calendar** in Settings to put your watch plans in a "TV Tracker" calendar in the Calendar app. The app keeps the events up to date when you add, move, or remove plans. The app reads only its own calendar.
 - **Widgets**: The **Up Next** widget shows the new episodes and plans of the next 7 days. Add it to the Home Screen (small or medium) or to the Lock Screen. Tap the check mark on a released episode to mark it as watched. The app does not open.
@@ -66,6 +67,7 @@ If you turn on Advanced Data Protection, iCloud encrypts the data end to end.
 
 The app has no account, no analytics, and no telemetry.
 The app also sends anonymous requests for public show data and posters to TVmaze.
+If you add a TMDB token, the show page sends the IMDb identifier of the show and your country code to TMDB. These requests do not identify you.
 
 ## Data source
 
@@ -73,6 +75,10 @@ The show data comes from the [TVmaze API](https://www.tvmaze.com/api).
 This API does not use an API key.
 The TVmaze data has the [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) license.
 The app shows credit to TVmaze in Search, in Settings, and on each show page.
+
+The **Where to Watch** data comes from [JustWatch](https://www.justwatch.com) through the [TMDB API](https://developer.themoviedb.org).
+This product uses the TMDB API but is not endorsed or certified by TMDB.
+The app shows credit to TMDB and JustWatch in Settings and on each show page.
 
 ## Requirements
 
@@ -95,6 +101,25 @@ To run the app on an iPhone, do these steps first:
 4. If you change the bundle identifier `com.trevor.TvTracker`, also change the iCloud container `iCloud.com.trevor.TvTracker`. Change it in `TvTracker.entitlements` and in `TrackerStore.iCloudContainerIdentifier`.
 
 To test sync, sign in to iCloud on the device or simulator. Then add a show on one device and look for it on a different device.
+
+### Add the TMDB token
+
+The **Where to Watch** section operates only with a TMDB token. Without the token, the app does not show the section.
+
+1. Make a free account on [TMDB](https://www.themoviedb.org/signup).
+2. Go to [API settings](https://www.themoviedb.org/settings/api) and copy the **API Read Access Token**.
+3. Copy the example file:
+
+   ```bash
+   cp Config/Secrets.example.xcconfig Config/Secrets.xcconfig
+   ```
+
+4. In `Config/Secrets.xcconfig`, replace `your-token` with your token.
+5. Build the app again.
+
+Git ignores `Config/Secrets.xcconfig`. Do not commit your token.
+
+### Sample data
 
 To see the app with sample data and no network, add these launch arguments to the scheme:
 

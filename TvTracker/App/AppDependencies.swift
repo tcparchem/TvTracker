@@ -6,7 +6,7 @@ import TrackerKit
 import UserNotifications
 
 /// The app's object graph. The library syncs through the user's private iCloud database; the only
-/// other network traffic is reading public show data from TVmaze.
+/// other network traffic is reading public show data from TVmaze and, with a token, TMDB.
 final class AppDependencies {
     let modelContainer: ModelContainer
     let catalog: any ShowCatalog
@@ -18,8 +18,10 @@ final class AppDependencies {
     let iCloudSync: ICloudSync
     let calendarExporter: PlanCalendarExporter
     let widgets: WidgetRefresher
+    /// Where shows stream. `nil` in builds without a TMDB token.
+    let whereToWatch: WhereToWatch?
     #if DEBUG
-        /// Every TVmaze request, for the developer menu.
+        /// Every TVmaze and TMDB request, for the developer menu.
         let networkLog: NetworkLog
     #endif
     private var notificationDelegate: NotificationDelegate?
@@ -27,6 +29,7 @@ final class AppDependencies {
     init(
         modelContainer: ModelContainer,
         catalog: any ShowCatalog,
+        watchProviders: (any WatchProviderCatalog)? = nil,
         notificationCenter: any NotificationCenterClient,
         defaults: UserDefaults,
         networkLog: NetworkLog? = nil,
@@ -41,6 +44,7 @@ final class AppDependencies {
         self.catalog = catalog
         library = ShowLibrary(modelContext: modelContainer.mainContext, catalog: catalog)
         search = ShowSearch(catalog: catalog)
+        whereToWatch = watchProviders.map { WhereToWatch(catalog: $0, region: WhereToWatch.region(for: .current)) }
         preferences = PreferencesStore(defaults: defaults)
         notifications = EpisodeNotifications(
             center: notificationCenter,
@@ -94,6 +98,9 @@ final class AppDependencies {
         let dependencies = AppDependencies(
             modelContainer: try TrackerStore.makeContainer(syncsWithICloud: true),
             catalog: TVMazeClient(httpClient: httpClient),
+            watchProviders: TMDBClient.accessToken(
+                fromBuildSetting: Bundle.main.object(forInfoDictionaryKey: "TMDBReadAccessToken")
+            ).map { TMDBClient(accessToken: $0, httpClient: httpClient) },
             notificationCenter: SystemNotificationCenter(),
             defaults: .standard,
             networkLog: networkLog,
@@ -208,6 +215,7 @@ nonisolated final class NotificationDelegate: NSObject, UNUserNotificationCenter
             let dependencies = AppDependencies(
                 modelContainer: try TrackerStore.makeContainer(inMemory: true),
                 catalog: catalog,
+                watchProviders: SampleWatchProviders(),
                 notificationCenter: InMemoryNotificationCenter(),
                 defaults: defaults,
                 networkLog: .sample(),
@@ -231,6 +239,7 @@ extension View {
             .environment(dependencies.iCloudSync)
             .environment(dependencies.calendarExporter)
             .environment(\.widgetRefresher, dependencies.widgets)
+            .environment(\.whereToWatch, dependencies.whereToWatch)
             .environment(\.showCatalog, dependencies.catalog)
             .modelContainer(dependencies.modelContainer)
             .debugEnvironment(dependencies)
@@ -253,4 +262,6 @@ extension EnvironmentValues {
 
 extension EnvironmentValues {
     @Entry var widgetRefresher: WidgetRefresher? = nil
+    /// Where shows stream, or `nil` when the build has no TMDB token.
+    @Entry var whereToWatch: WhereToWatch? = nil
 }

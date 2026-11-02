@@ -6,6 +6,7 @@ import UIKit
 struct SettingsView: View {
     @Environment(PreferencesStore.self) private var preferences
     @Environment(EpisodeNotifications.self) private var notifications
+    @Environment(\.whereToWatch) private var whereToWatch
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -89,10 +90,23 @@ struct SettingsView: View {
                     Link(destination: URL(string: "https://www.tvmaze.com")!) {
                         Label("Show Data from TVmaze", systemImage: "safari")
                     }
+                    if whereToWatch != nil {
+                        Link(destination: URL(string: "https://www.themoviedb.org")!) {
+                            Label("Streaming Data from TMDB", systemImage: "safari")
+                        }
+                        Link(destination: URL(string: "https://www.justwatch.com")!) {
+                            Label("Streaming Offers from JustWatch", systemImage: "safari")
+                        }
+                    }
                 } header: {
                     Text("About")
                 } footer: {
-                    Text("TV Tracker has no account and collects no data.")
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("TV Tracker has no account and collects no data.")
+                        if whereToWatch != nil {
+                            Text("This product uses the TMDB API but is not endorsed or certified by TMDB.")
+                        }
+                    }
                 }
             }
             .navigationTitle("Settings")

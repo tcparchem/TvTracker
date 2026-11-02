@@ -164,7 +164,7 @@ public final class NetworkLog {
             startedAt: date,
             method: request.httpMethod ?? "GET",
             url: request.url ?? URL(string: "about:blank")!,
-            requestHeaders: request.allHTTPHeaderFields ?? [:]
+            requestHeaders: Self.redacted(request.allHTTPHeaderFields ?? [:])
         )
         record(entry)
         return entry.id
@@ -202,6 +202,15 @@ public final class NetworkLog {
     public func record(_ entry: NetworkLogEntry) {
         entries.insert(entry, at: 0)
         if entries.count > capacity { entries.removeLast(entries.count - capacity) }
+    }
+
+    /// Headers that hold secrets, such as API tokens, which the log must not show.
+    static let secretHeaders: Set<String> = ["authorization"]
+
+    static func redacted(_ headers: [String: String]) -> [String: String] {
+        headers.reduce(into: [:]) { result, header in
+            result[header.key] = secretHeaders.contains(header.key.lowercased()) ? "<redacted>" : header.value
+        }
     }
 
     public func clear() {

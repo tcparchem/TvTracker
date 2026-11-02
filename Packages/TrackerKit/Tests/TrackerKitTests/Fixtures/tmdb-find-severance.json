@@ -1,0 +1,16 @@
+{
+  "movie_results": [],
+  "person_results": [],
+  "tv_results": [
+    {
+      "id": 95396,
+      "name": "Severance",
+      "original_name": "Severance",
+      "first_air_date": "2022-02-17",
+      "origin_country": ["US"],
+      "media_type": "tv"
+    }
+  ],
+  "tv_episode_results": [],
+  "tv_season_results": []
+}

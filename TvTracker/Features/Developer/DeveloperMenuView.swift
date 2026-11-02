@@ -46,7 +46,7 @@
                     }
                     .accessibilityIdentifier("widgetPreviewLink")
                 } footer: {
-                    Text("Requests to TVmaze since the app started. Poster images aren't included.")
+                    Text("Requests to TVmaze and TMDB since the app started. Images aren't included.")
                 }
 
                 Section {

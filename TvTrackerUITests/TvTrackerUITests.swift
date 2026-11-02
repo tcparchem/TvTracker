@@ -228,6 +228,31 @@ final class TvTrackerUITests: XCTestCase {
     }
 
     @MainActor
+    func testWhereToWatchListsServicesAndSetsThePlatform() throws {
+        let app = launch(seeded: true)
+
+        row(app, "Northern Lights").tap()
+        let provider = app.descendants(matching: .any)["provider-350"]
+        scroll(app, toReveal: provider)
+        XCTAssertTrue(provider.label.contains("Apple TV+"), provider.label)
+        XCTAssertFalse(provider.label.contains("Your platform"), provider.label)
+        XCTAssertTrue(app.links["allOffersLink"].exists || app.buttons["allOffersLink"].exists)
+
+        provider.press(forDuration: 1)
+        app.buttons["Watch on Apple TV+"].tap()
+        XCTAssertTrue(provider.label.contains("Your platform"), provider.label)
+        let platformField = app.textFields["platformField"]
+        scroll(app, toReveal: platformField)
+        XCTAssertEqual(platformField.value as? String, "Apple TV+")
+
+        app.navigationBars.buttons["BackButton"].tap()
+        row(app, "Harbor City").tap()
+        let noOffers = app.staticTexts["noStreamingOffers"]
+        scroll(app, toReveal: noOffers)
+        XCTAssertTrue(noOffers.exists)
+    }
+
+    @MainActor
     func testShowLinksToIMDb() throws {
         let app = launch(seeded: true)
 

@@ -35,6 +35,18 @@ struct NetworkLogTests {
         #expect(entry.bodyText == "{\n  \"name\": \"Severance\",\n  \"id\": 1\n}")
     }
 
+    @Test func secretHeadersAreRedacted() async throws {
+        let log = NetworkLog()
+        var request = request
+        request.setValue("Bearer secret-token", forHTTPHeaderField: "Authorization")
+
+        _ = try await NetworkRecorder(wrapping: MockHTTPClient([.response(status: 200)]), log: log).data(for: request)
+
+        let entry = try #require(log.entries.first)
+        #expect(entry.requestHeaders["Authorization"] == "<redacted>")
+        #expect(!entry.curlCommand.contains("secret-token"))
+    }
+
     @Test func httpErrorsAreFailures() async throws {
         let log = NetworkLog()
         let http = MockHTTPClient([.response(status: 429, headers: ["Retry-After": "2"])])

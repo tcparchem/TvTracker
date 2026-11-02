@@ -23,6 +23,11 @@ final class ScreenshotTour: XCTestCase {
         app.collectionViews.firstMatch.swipeUp()
         snapshot(app, "3-detail-bottom")
         app.navigationBars.buttons["BackButton"].tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "The Quiet Hours")).firstMatch.tap()
+        let allOffers = app.descendants(matching: .any)["allOffersLink"]
+        for _ in 0..<4 where !allOffers.isHittable { app.collectionViews.firstMatch.swipeUp() }
+        snapshot(app, "3b-where-to-watch")
+        app.navigationBars.buttons["BackButton"].tap()
         // Scrolling minimized the tab bar; tapping the collapsed tab expands it again.
         let currentTab = app.tabBars.buttons["Watching"]
         if currentTab.value as? String == "Collapsed" { currentTab.tap() }

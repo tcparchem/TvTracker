@@ -1,0 +1,8 @@
+// Build settings for the TvTracker app target.
+//
+// API keys stay out of git. To use The Movie Database (TMDB) for "Where to Watch", copy
+// Secrets.example.xcconfig to Secrets.xcconfig and put your TMDB API Read Access Token in it.
+
+TMDB_READ_ACCESS_TOKEN =
+
+#include? "Secrets.xcconfig"

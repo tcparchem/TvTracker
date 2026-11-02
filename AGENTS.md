@@ -51,12 +51,14 @@ The default simulator is iPhone 18 Pro with iOS 27.2. To use a different simulat
 - Keep user data on the device and in the private iCloud database of the user. Do not use a public or shared CloudKit database.
 - Do not add analytics, telemetry, crash reports, accounts, or a server.
 - Update `TvTracker/PrivacyInfo.xcprivacy` when you use an API that has a required reason.
-- Do not put API keys or other secrets in the repository.
+- Do not put API keys or other secrets in the repository. Put them in `Config/Secrets.xcconfig`, which git ignores.
 
 ## Data source rules
 
 - Keep the credit to TVmaze in Search, Settings, and the show page. The TVmaze license (CC BY-SA) makes this credit necessary.
-- Obey the TVmaze rate limit. Keep the limit on concurrent requests in `ShowLibrary` and the backoff in `TVMazeClient`.
+- Obey the TVmaze rate limit. Keep the limit on concurrent requests in `ShowLibrary` and the backoff in `APITransport`.
+- Keep the credit to TMDB and JustWatch in Settings and in the **Where to Watch** section. The TMDB terms of use make this credit necessary.
+- Do not store TMDB watch provider data. Load it when the show page opens.
 
 ## Test rules
 

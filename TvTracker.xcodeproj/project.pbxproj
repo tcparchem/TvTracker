@@ -51,6 +51,8 @@
 		A10000000000000000000008 /* TvTrackerUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TvTrackerUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000009 /* TvTracker.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = TvTracker.xctestplan; sourceTree = "<group>"; };
 		A10000000000000000000072 /* TvTrackerWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TvTrackerWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000085 /* TvTracker.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = TvTracker.xcconfig; sourceTree = "<group>"; };
+		A10000000000000000000086 /* Secrets.example.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Secrets.example.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -127,6 +129,7 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000009 /* TvTracker.xctestplan */,
+				A10000000000000000000084 /* Config */,
 				A10000000000000000000004 /* TvTracker */,
 				A10000000000000000000005 /* TvTrackerUITests */,
 				A10000000000000000000071 /* TvTrackerWidgets */,
@@ -151,6 +154,15 @@
 				A10000000000000000000006 /* TrackerKit */,
 			);
 			path = Packages;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000084 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000085 /* TvTracker.xcconfig */,
+				A10000000000000000000086 /* Secrets.example.xcconfig */,
+			);
+			path = Config;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -458,6 +470,7 @@
 		};
 		A10000000000000000000052 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000085 /* TvTracker.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -495,6 +508,7 @@
 		};
 		A10000000000000000000053 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000085 /* TvTracker.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;

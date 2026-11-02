@@ -1,0 +1,32 @@
+{
+  "id": 95396,
+  "results": {
+    "GB": {
+      "link": "https://www.themoviedb.org/tv/95396-severance/watch?locale=GB",
+      "flatrate": [
+        { "logo_path": "/2E03IAZsX4ZaUqM7tXlctEPMGWS.jpg", "provider_id": 350, "provider_name": "Apple TV+", "display_priority": 6 }
+      ]
+    },
+    "US": {
+      "link": "https://www.themoviedb.org/tv/95396-severance/watch?locale=US",
+      "flatrate": [
+        { "logo_path": "/6uhKBfmtzFqOcLousHwZuzcrScK.jpg", "provider_id": 2243, "provider_name": "Apple TV+ Amazon Channel", "display_priority": 40 },
+        { "logo_path": "/2E03IAZsX4ZaUqM7tXlctEPMGWS.jpg", "provider_id": 350, "provider_name": "Apple TV+", "display_priority": 7 }
+      ],
+      "free": [
+        { "logo_path": "/w2TDH9TRI7pltf5LjN3vXzs7QbN.jpg", "provider_id": 73, "provider_name": "Tubi TV", "display_priority": 19 }
+      ],
+      "ads": [
+        { "logo_path": "/w2TDH9TRI7pltf5LjN3vXzs7QbN.jpg", "provider_id": 73, "provider_name": "Tubi TV", "display_priority": 19 },
+        { "provider_id": 300, "provider_name": "Pluto TV", "display_priority": 20 }
+      ],
+      "buy": [
+        { "logo_path": "/seGSXajazLMCKGB5hnRCidtjay1.jpg", "provider_id": 10, "provider_name": "Amazon Video", "display_priority": 12 },
+        { "logo_path": "/9ghgSC0MA082EL6HLCW3GalykFD.jpg", "provider_id": 2, "provider_name": "Apple TV Store", "display_priority": 4 }
+      ],
+      "rent": [
+        { "logo_path": "/seGSXajazLMCKGB5hnRCidtjay1.jpg", "provider_id": 10, "provider_name": "Amazon Video", "display_priority": 12 }
+      ]
+    }
+  }
+}
