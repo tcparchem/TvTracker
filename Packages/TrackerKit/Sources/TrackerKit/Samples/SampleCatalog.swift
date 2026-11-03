@@ -66,6 +66,21 @@
             try context.save()
         }
 
+        /// The URL scheme of sample artwork. Debug builds draw this artwork, so the sample shows
+        /// have posters without the network or bundled images.
+        public static let artworkScheme = "sample-artwork"
+
+        /// The artwork URL of a sample show, for example `sample-artwork://show/1001`.
+        public static func artworkURL(forShowID id: Int) -> URL? {
+            URL(string: "\(artworkScheme)://show/\(id)")
+        }
+
+        /// The show identifier in a sample artwork URL, or `nil` for all other URLs.
+        public static func artworkShowID(from url: URL) -> Int? {
+            guard url.scheme == artworkScheme, url.host() == "show" else { return nil }
+            return Int(url.lastPathComponent)
+        }
+
         /// Plans to watch the next episode: an older show being caught up on, and a watchlist show.
         static func seedPlan(forShowID id: Int) -> (daysFromNow: Int, hour: Int)? {
             switch id {
@@ -193,8 +208,8 @@
                 premieredYear: calendar.component(.year, from: referenceDate) - count,
                 genres: ["Drama", "Thriller"],
                 summary: "\(name) is a finished sample show with \(count) seasons.",
-                posterURL: nil,
-                thumbnailURL: nil,
+                posterURL: Self.artworkURL(forShowID: id),
+                thumbnailURL: Self.artworkURL(forShowID: id),
                 webURL: URL(string: "https://www.tvmaze.com"),
                 airingSlot: nil,
                 nextEpisode: nil,
@@ -259,8 +274,8 @@
                 premieredYear: 2026 - season,
                 genres: ["Drama", "Mystery"],
                 summary: "\(name) is a sample show used for previews and tests.",
-                posterURL: nil,
-                thumbnailURL: nil,
+                posterURL: Self.artworkURL(forShowID: id),
+                thumbnailURL: Self.artworkURL(forShowID: id),
                 webURL: URL(string: "https://www.tvmaze.com"),
                 airingSlot: AiringSlot(
                     weekdays: [weekday],

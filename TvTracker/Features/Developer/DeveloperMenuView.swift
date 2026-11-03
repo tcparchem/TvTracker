@@ -324,10 +324,14 @@
             let snapshot = library.widgetSnapshot(now: .now)
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    frame("Small", width: 170, height: 170) { layout(.small, snapshot) }
-                    frame("Medium", width: 364, height: 170) { layout(.medium, snapshot) }
-                    frame("Lock Screen", width: 172, height: 76, dark: true) { layout(.rectangular, snapshot) }
-                    frame("Inline", width: 300, height: 24, dark: true) { layout(.inline, snapshot) }
+                    frame("Small", id: "smallWidgetPreview", width: 170, height: 170) { layout(.small, snapshot) }
+                    frame("Medium", id: "mediumWidgetPreview", width: 364, height: 170) { layout(.medium, snapshot) }
+                    frame("Lock Screen", id: "lockScreenWidgetPreview", width: 172, height: 76, dark: true) {
+                        layout(.rectangular, snapshot)
+                    }
+                    frame("Inline", id: "inlineWidgetPreview", width: 300, height: 24, dark: true) {
+                        layout(.inline, snapshot)
+                    }
                 }
                 .padding()
             }
@@ -342,7 +346,8 @@
         }
 
         private func frame<Content: View>(
-            _ title: String,
+            _ title: LocalizedStringKey,
+            id: String,
             width: CGFloat,
             height: CGFloat,
             dark: Bool = false,
@@ -359,6 +364,8 @@
                     )
                     .foregroundStyle(dark ? .white : .primary)
                     .environment(\.colorScheme, dark ? .dark : .light)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier(id)
                     .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
             }
         }

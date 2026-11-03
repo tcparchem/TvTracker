@@ -4,6 +4,32 @@ TV Tracker is a small app for iPhone, iPad, and Mac for the TV shows that you wa
 It shows the platform of each show and the date and time of the next episode.
 It syncs your data through your private iCloud account.
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/hero-dark.jpg"><img src="docs/media/hero-light.jpg" alt="TV Tracker on iPhone: the Watching list, the calendar, and a show page" width="100%"></picture>
+</p>
+
+## Highlights
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/01-watching-dark.jpg"><img src="docs/media/01-watching-light.jpg" alt="Watching: your shows, sorted by the next episode" width="32%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/02-calendar-dark.jpg"><img src="docs/media/02-calendar-light.jpg" alt="Calendar: each release by month, week, or day" width="32%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/03-progress-dark.jpg"><img src="docs/media/03-progress-light.jpg" alt="Show page: mark the next episode watched" width="32%"></picture>
+</p>
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/04-plans-dark.jpg"><img src="docs/media/04-plans-light.jpg" alt="Watch plans in the week view of the calendar" width="32%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/05-where-to-watch-dark.jpg"><img src="docs/media/05-where-to-watch-light.jpg" alt="Where to Watch: streaming services in your country" width="32%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/06-no-spoilers-dark.jpg"><img src="docs/media/06-no-spoilers-light.jpg" alt="Episode guide with hidden spoilers" width="32%"></picture>
+</p>
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/07-widgets-dark.jpg"><img src="docs/media/07-widgets-light.jpg" alt="Up Next widgets for the Home Screen and the Lock Screen" width="32%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/08-search-dark.jpg"><img src="docs/media/08-search-light.jpg" alt="Search for a show" width="32%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/09-privacy-dark.jpg"><img src="docs/media/09-privacy-light.jpg" alt="Privacy: your data stays in your own iCloud account" width="32%"></picture>
+</p>
+
+The images show sample data. To make them again, refer to [Make the product images](docs/DEVELOPMENT.md#make-the-product-images).
+
 ## Features
 
 - **Watching**: Shows that you watch now. The app puts each show in a group for the release day of its next episode. The groups are **Today**, **Tomorrow**, each day of this week, **Later**, and **No Upcoming Episodes**.
@@ -137,6 +163,7 @@ They use the Xcode toolchain, also when `xcode-select` points to the Command Lin
 | `make test-unit` | Runs the TrackerKit unit tests on the Mac in a few seconds. |
 | `make test` | Runs all unit tests and UI tests on the iOS simulator. |
 | `make test-ui` | Runs only the UI tests. |
+| `make media` | Makes the README images in `docs/media` and the App Store screenshots in `build/marketing`. |
 | `make build-release` | Builds the Release configuration. Use it to make sure that debug-only code does not break the release build. |
 | `make lint` | Examines the source code with `swift-format` in strict mode. |
 | `make format` | Formats the source code. |

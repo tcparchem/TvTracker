@@ -147,6 +147,22 @@ Do these steps for each visual change:
 3. Examine each screenshot. Look for clipped text, bad alignment, and low contrast.
 4. Do steps 1 to 3 again in dark mode (`appearance dark`).
 
+## Make the product images
+
+The README shows product images in `docs/media`. The script `Tools/Marketing/MakeMedia.swift` makes them from the screenshot tour.
+The tour uses sample data. Debug builds draw sample posters with `SampleArtwork`, so the tour does not use the network.
+
+1. Make sure that the iPhone 18 Pro Max simulator with iOS 27.2 is available.
+2. Run `make media`. This takes approximately 3 minutes.
+3. Examine each image in `docs/media`. Look for clipped text, bad alignment, and low contrast.
+4. Commit the changed images in `docs/media`.
+
+The script also writes App Store screenshots (1320 x 2868 pixels) to `build/marketing`. Git ignores this folder.
+To change only the layout or the text of the images, run `make media MEDIA_ARGS=--skip-capture`. This uses the screenshots of the last run.
+To use a different simulator, set `MEDIA_SIMULATOR`, for example `make media MEDIA_SIMULATOR="iPhone 18 Pro"`.
+
+When you add a feature that a user can see, add a panel to `panels` in `MakeMedia.swift`.
+
 ## Before a commit
 
 1. Run `make format`.

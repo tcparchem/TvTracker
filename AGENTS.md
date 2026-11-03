@@ -21,6 +21,7 @@ Obey all rules. If a rule and a request do not agree, ask the owner.
 | Build | `make build` |
 | Mac Catalyst build | `make build-mac` |
 | Release build | `make build-release` |
+| README and App Store images | `make media` |
 
 The default simulator is iPhone 18 Pro with iOS 27.2. To use a different simulator, set `SIMULATOR`, for example `make test SIMULATOR="iPhone 18 Pro Max"`.
 

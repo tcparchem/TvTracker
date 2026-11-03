@@ -89,6 +89,12 @@ final class ScreenshotTour: XCTestCase {
         app.buttons["widgetPreviewLink"].tap()
         XCTAssertTrue(app.navigationBars["Widget Preview"].waitForExistence(timeout: 5))
         snapshot(app, "8h-widget-preview")
+        // Each widget alone, for the marketing images in docs/media.
+        for widget in ["smallWidgetPreview", "mediumWidgetPreview", "lockScreenWidgetPreview"] {
+            let element = app.descendants(matching: .any)[widget]
+            XCTAssertTrue(element.waitForExistence(timeout: 5))
+            snapshot(element, "8h-\(widget)")
+        }
         app.navigationBars.buttons["BackButton"].tap()
         app.navigationBars.buttons["BackButton"].tap()
         app.buttons["closeSettingsButton"].tap()
@@ -105,8 +111,8 @@ final class ScreenshotTour: XCTestCase {
     }
 
     @MainActor
-    private func snapshot(_ app: XCUIApplication, _ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
+    private func snapshot(_ element: XCUIElement, _ name: String) {
+        let attachment = XCTAttachment(screenshot: element.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
