@@ -132,6 +132,22 @@ final class TvTrackerUITests: XCTestCase {
         XCTAssertTrue(app.segmentedControls.buttons["Watching"].waitForExistence(timeout: 5), "Rows open the show")
     }
 
+    /// The readable column must keep the system list margins on iPhone.
+    /// Content that has no row insets, such as the calendar controls, must not touch the screen edges.
+    @MainActor
+    func testListContentKeepsTheSystemMarginsOnIPhone() throws {
+        let app = launch(seeded: true)
+        selectTab(app, "Calendar")
+
+        let previous = app.buttons["previousPeriodButton"]
+        let next = app.buttons["nextPeriodButton"]
+        XCTAssertTrue(previous.waitForExistence(timeout: 5))
+        let screen = app.windows.firstMatch.frame
+        XCTAssertGreaterThanOrEqual(
+            previous.frame.minX - screen.minX, 16, "The previous button touches the leading edge")
+        XCTAssertGreaterThanOrEqual(screen.maxX - next.frame.maxX, 16, "The next button touches the trailing edge")
+    }
+
     @MainActor
     func testSettingsControlNewEpisodeAlerts() throws {
         let app = launch(seeded: true)

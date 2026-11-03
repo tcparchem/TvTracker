@@ -9,16 +9,26 @@ extension View {
 }
 
 private struct ReadableColumn: ViewModifier {
+    /// The margin of an inset grouped list on a regular-width screen.
+    /// Below this, the system margin applies, so narrow screens such as iPhone keep their default layout.
+    private static let systemMargin: CGFloat = 20
+
     let maxWidth: CGFloat
     @State private var width: CGFloat = 0
 
     func body(content: Content) -> some View {
         content
-            .contentMargins(.horizontal, max(0, (width - maxWidth) / 2), for: .scrollContent)
+            .contentMargins(.horizontal, margin, for: .scrollContent)
             .onGeometryChange(for: CGFloat.self) {
                 $0.size.width
             } action: {
                 width = $0
             }
+    }
+
+    /// `nil` keeps the system margin. A margin of zero would put the content against the screen edges.
+    private var margin: CGFloat? {
+        let centered = (width - maxWidth) / 2
+        return centered > Self.systemMargin ? centered : nil
     }
 }
