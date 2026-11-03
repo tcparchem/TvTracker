@@ -60,6 +60,7 @@ struct WatchingView: View {
                 }
             }
         }
+        .readableColumn()
         .animation(.default, value: shows.map(\.showID))
         .refreshable {
             await library.refreshShows(force: true)

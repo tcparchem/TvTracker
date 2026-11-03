@@ -57,6 +57,7 @@ struct WatchlistView: View {
             }
             .showStatusActions(for: show)
         }
+        .readableColumn()
         .animation(.default, value: shows.map(\.showID))
         .refreshable {
             await library.refreshShows(force: true)

@@ -74,6 +74,7 @@ struct WatchedView: View {
             }
             .showStatusActions(for: show)
         }
+        .readableColumn()
         .animation(.default, value: visibleShows.map(\.showID))
         .refreshable {
             await library.refreshShows(force: true)

@@ -152,6 +152,7 @@ struct CalendarView: View {
                     .gesture(swipeToChangePeriod(calendar: episodeCalendar))
             }
         }
+        .readableColumn()
         .listSectionSpacing(.compact)
     }
 

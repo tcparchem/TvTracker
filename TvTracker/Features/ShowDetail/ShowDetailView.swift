@@ -162,6 +162,7 @@ struct ShowDetailView: View {
                 Text("Show information is provided by TVmaze.")
             }
         }
+        .readableColumn()
         .listSectionSpacing(.compact)
         .navigationTitle(show.name)
         .navigationBarTitleDisplayMode(.inline)

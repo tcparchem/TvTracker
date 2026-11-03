@@ -103,6 +103,7 @@ struct SearchView: View {
                     .padding(.top, 8)
             }
         }
+        .readableColumn()
         .scrollDismissesKeyboard(.immediately)
         .sensoryFeedback(.success, trigger: trackedShows.count) { old, new in new > old }
     }

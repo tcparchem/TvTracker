@@ -58,6 +58,7 @@ private struct GuideList: View {
                 if let season = guide.selectedSeason { SeasonHeader(season: season, formatter: formatter) }
             }
         }
+        .readableColumn()
         .task(id: guide.selectedSeasonID) {
             await guide.loadSelectedSeason()
         }
