@@ -7,10 +7,15 @@ DESTINATION := platform=iOS Simulator,name=$(SIMULATOR),OS=27.2
 XCODEBUILD := xcodebuild -project TvTracker.xcodeproj -scheme TvTracker -destination '$(DESTINATION)' -derivedDataPath build/DerivedData
 SOURCES := TvTracker TvTrackerWidgets TvTrackerUITests Packages/TrackerKit/Sources Packages/TrackerKit/Tests Packages/TrackerKit/Package.swift
 
-.PHONY: build build-release test test-unit test-ui lint format clean
+.PHONY: build build-mac build-release test test-unit test-ui lint format clean
 
 build:
 	$(XCODEBUILD) build
+
+## Builds the Mac Catalyst app without signing, which is enough to check that the code compiles.
+build-mac:
+	xcodebuild -project TvTracker.xcodeproj -scheme TvTracker -destination 'platform=macOS,variant=Mac Catalyst' \
+		-derivedDataPath build/DerivedDataMac CODE_SIGNING_ALLOWED=NO build
 
 ## Builds the Release configuration, which excludes the debug-only developer menu and sample data.
 build-release:

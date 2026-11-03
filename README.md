@@ -1,6 +1,6 @@
 # TV Tracker
 
-TV Tracker is a small iOS app for the TV shows that you watch.
+TV Tracker is a small app for iPhone, iPad, and Mac for the TV shows that you watch.
 It shows the platform of each show and the date and time of the next episode.
 It syncs your data through your private iCloud account.
 
@@ -84,13 +84,13 @@ The app shows credit to TMDB and JustWatch in Settings and on each show page.
 
 - macOS with Xcode 27.2 or later
 - The iOS 27.2 simulator runtime
-- A device or simulator with iOS 27.2 or later
+- A device or simulator with iOS 27.2 or later, or a Mac with macOS 27.2 or later
 
 ## Build and run
 
 1. Open `TvTracker.xcodeproj` in Xcode.
 2. Select the `TvTracker` scheme.
-3. Select a simulator, for example iPhone 18 Pro.
+3. Select a simulator, for example iPhone 18 Pro or iPad Pro 13-inch. To run the app on your Mac, select **My Mac (Mac Catalyst)**.
 4. Push **Run** (⌘R).
 
 To run the app on an iPhone, do these steps first:

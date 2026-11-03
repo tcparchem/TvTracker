@@ -8,6 +8,7 @@ let package = Package(
     platforms: [
         .iOS("27.2"),
         // macOS is supported so the unit tests can run quickly with `swift test`.
+        .macCatalyst("27.2"),
         .macOS("27.0"),
     ],
     products: [
