@@ -59,8 +59,12 @@ public final class EpisodeNotifications {
             guard let show = trackedShow(id: event.showID), show.notificationsEnabled,
                 show.watchStatus != .wantToWatch
             else { continue }
+            var notification = planner.notification(for: event)
+            if show.watchStatus == .watched {
+                notification.categoryIdentifier = PlannedNotification.newSeasonCategory
+            }
             do {
-                try await center.add(planner.notification(for: event))
+                try await center.add(notification)
             } catch {
                 logger.error("Couldn't deliver news for show \(event.showID): \(error.localizedDescription)")
             }
@@ -112,7 +116,7 @@ public final class EpisodeNotifications {
         }
     }
 
-    /// Shows that can send alerts: every episode of shows being watched, and season premieres of
+    /// Shows that can send alerts: every episode of shows being watched, and new seasons of
     /// finished ones. Watchlist shows and shows with alerts turned off send none.
     private func sources() -> [NotificationSource] {
         let shows = (try? modelContext.fetch(FetchDescriptor<TrackedShow>())) ?? []
@@ -130,7 +134,8 @@ public final class EpisodeNotifications {
                 platformName: show.displayPlatformName,
                 episodes: show.knownEpisodes,
                 scope: scope,
-                hiddenEpisodeIDs: hiddenEpisodeIDs(of: show)
+                hiddenEpisodeIDs: hiddenEpisodeIDs(of: show),
+                seasons: show.seasons
             )
         }
     }

@@ -74,6 +74,26 @@ final class ScreenshotTour: XCTestCase {
         snapshot(app, "8e-watched-year-filter")
         app.buttons["All Years"].tap()
 
+        // A show that is coming back, then a finished show moved back to Watching.
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Lantern Street")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["watchAgainButton"].waitForExistence(timeout: 5))
+        snapshot(app, "8d-watched-detail")
+        app.navigationBars.buttons["BackButton"].tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Ember Falls")).firstMatch.tap()
+        app.segmentedControls.buttons["Watching"].tap()
+        app.navigationBars.buttons["BackButton"].tap()
+        if collapsed.exists { collapsed.tap() }
+        app.tabBars.buttons["Watching"].tap()
+        let moveToWatched = app.buttons.matching(identifier: "move-1009")
+            .matching(NSPredicate(format: "label == %@", "Move to Watched")).firstMatch
+        for _ in 0..<6 where !(moveToWatched.exists && moveToWatched.isHittable) {
+            app.collectionViews.firstMatch.swipeUp()
+        }
+        snapshot(app, "8d-watching-finished")
+        moveToWatched.tap()
+        if collapsed.exists { collapsed.tap() }
+        app.tabBars.buttons["Watched"].tap()
+
         app.buttons["settingsButton"].tap()
         let developerMenu = app.buttons["developerMenuLink"]
         for _ in 0..<3 where !developerMenu.isHittable { app.collectionViews.firstMatch.swipeUp() }

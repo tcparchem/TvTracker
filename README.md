@@ -36,7 +36,7 @@ The images show sample data. To make them again, refer to [Make the product imag
 - **Calendar**: New episodes of the shows that you watch, and your plans to watch episodes, in a month view, a week view, or a day view. On the month grid, a dot is a new episode and a ring is a plan. The color shows the platform. Use the **Releases** and **My Plans** buttons to show one or both.
 - **Watch plans**: Choose a date and time to watch an episode of any show, old or new. Tap **+** on the calendar, or tap **Plan to Watch** on the show page. Touch and hold an episode in the calendar or the episode guide to plan it. Tap a plan on the calendar to move it or remove it. At the planned time, you get a reminder. Touch and hold the reminder, then tap **Mark Watched** to mark the episode as watched.
 - **Watchlist**: Shows that you want to watch later, for example shows that a friend recommends. You can record the name of the friend.
-- **Watched**: Shows that you finished. The app tells you when a finished show has a new episode. Use the filter button to see only the shows that you finished in one year.
+- **Watched**: Shows that you finished. The app tells you when a finished show has a new episode. A show with new episodes or an announced season has a play button. Tap it to move the show to **Watching**. Each row shows the date that you finished the show. The newest is first. Use the sort and filter button to sort by name, or to see one year only.
 - **Search**: Find a show by its name. Tap **+** to add the show to **Watching**. Tap **✓** to add a show that you finished: the app marks all of its episodes as watched. Touch and hold **+** to add the show to the **Watchlist**.
 - **Show page**: The next episode, the last episode, and the weekly time slot in your time zone. The page also has links to IMDb and TVmaze, and a platform that you can change.
 - **Where to Watch**: The show page shows the streaming services that have the show in your country, and the stores that sell it. Touch and hold a service, then tap **Watch on** to make it the platform of the show. This feature operates only with a TMDB token. Refer to [Add the TMDB token](#add-the-tmdb-token).
@@ -47,8 +47,12 @@ The images show sample data. To make them again, refer to [Make the product imag
 - **Spoiler protection**: The app hides the titles and summaries of episodes after your next episode, until you watch them. This applies to the episode guide, the calendar, the show page, the planner, and notifications. Tap a hidden episode in the episode guide to show it. To turn this off, use **Hide Spoilers** in Settings.
 - **Episode progress**: The show page shows the next episode to watch and how many episodes you watched. Tap **Mark S2 E4 Watched** to go to the next episode. For a finished show that you started, the **Watching** tab shows "Up next S2 E4". For a show that you are behind on, it shows "1 to watch".
 - **Episode alerts**: One notification on the day of each new episode of a show that you watch. The notification gives the release time in your current time zone.
-- **New season alerts**: A notification when a show that you watch or watched gets a renewal, a new season, or a premiere date. You also get a notification on the day of the premiere.
+- **New season alerts**: A notification when a show that you watch or watched gets a renewal, a new season, or a premiere date. You also get a notification on the day of the premiere. For a show that you watched, you also get one a week before the premiere.
+- **Watch New Season**: Touch and hold an alert about a show that you watched, then tap **Watch New Season**. The show moves to **Watching**. You can also tap the alert, then tap the button on the show page.
 - **Settings**: Tap the gear button to turn alerts on or off and to change the alert time. Settings also shows the iCloud status, the time of the last sync, and a **Sync Now** button.
+
+When you mark the last episode of a show as watched, the app moves the show from **Watching** to **Watched**.
+This occurs only if TVmaze lists no more episodes. A show that is already finished in **Watching** has a check mark button. Tap it to move the show.
 
 To mark the next episode as watched, touch and hold the show in a list. Then select **Mark S2 E4 Watched**.
 To mark all episodes as watched and move the show to **Watched**, select **Mark Show as Watched**.

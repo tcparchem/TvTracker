@@ -115,9 +115,12 @@ final class TvTrackerUITests: XCTestCase {
         XCTAssertTrue(row(app, "Northern Lights").waitForExistence(timeout: 5))
 
         app.segmentedControls.buttons["Week"].tap()
-        XCTAssertTrue(row(app, "Northern Lights").waitForExistence(timeout: 5), "This week includes today")
+        // Late in the week, today's releases are below the screen.
+        scroll(app, toReveal: row(app, "Northern Lights"))
 
-        app.segmentedControls.buttons["Day"].tap()
+        let day = app.segmentedControls.buttons["Day"]
+        for _ in 0..<6 where !(day.exists && day.isHittable) { app.collectionViews.firstMatch.swipeDown() }
+        day.tap()
         XCTAssertTrue(row(app, "Northern Lights").waitForExistence(timeout: 5))
         XCTAssertFalse(row(app, "Signal Fire").exists, "Day view shows only today")
 
@@ -293,6 +296,29 @@ final class TvTrackerUITests: XCTestCase {
     }
 
     @MainActor
+    func testWatchedShowsCanBeSortedByNameOrFinishDate() throws {
+        let app = launch(seeded: true)
+
+        // Lantern Street was finished this year and Ember Falls last year.
+        selectTab(app, "Watched")
+        let lantern = row(app, "Lantern Street")
+        let ember = row(app, "Ember Falls")
+        XCTAssertTrue(lantern.waitForExistence(timeout: 5))
+        XCTAssertLessThan(lantern.frame.minY, ember.frame.minY, "Newest finish first")
+        XCTAssertTrue(ember.label.contains("Finished"), ember.label)
+
+        app.buttons["yearFilter"].tap()
+        app.buttons["Name"].tap()
+        XCTAssertTrue(ember.waitForExistence(timeout: 5))
+        XCTAssertLessThan(ember.frame.minY, lantern.frame.minY)
+
+        app.buttons["yearFilter"].tap()
+        app.buttons["Recently Finished"].tap()
+        XCTAssertTrue(lantern.waitForExistence(timeout: 5))
+        XCTAssertLessThan(lantern.frame.minY, ember.frame.minY)
+    }
+
+    @MainActor
     func testWatchedShowsCanBeFilteredByYear() throws {
         let app = launch(seeded: true)
         let lastYear = String(Calendar.current.component(.year, from: .now) - 1)
@@ -354,10 +380,54 @@ final class TvTrackerUITests: XCTestCase {
         app.buttons["markAllWatchedButton"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["caughtUpLabel"].waitForExistence(timeout: 5))
 
+        // Nothing more is listed, so finishing it moved it to Watched.
         app.navigationBars.buttons["BackButton"].tap()
-        let caughtUp = row(app, "Glass Orchard")
-        scroll(app, toReveal: caughtUp)
-        XCTAssertTrue(caughtUp.label.contains("All caught up"), caughtUp.label)
+        XCTAssertTrue(app.navigationBars["Watching"].waitForExistence(timeout: 5))
+        XCTAssertTrue(row(app, "Glass Orchard").waitForNonExistence(timeout: 5))
+        selectTab(app, "Watched")
+        XCTAssertTrue(row(app, "Glass Orchard").waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testShowPageOffersToWatchAReturningShow() throws {
+        let app = launch(seeded: true)
+
+        selectTab(app, "Watched")
+        row(app, "Lantern Street").tap()
+        let watchAgain = app.buttons["watchAgainButton"]
+        XCTAssertTrue(watchAgain.waitForExistence(timeout: 5))
+        watchAgain.tap()
+
+        XCTAssertTrue(watchAgain.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.segmentedControls.buttons["Watching"].isSelected)
+    }
+
+    @MainActor
+    func testRowButtonsMoveShowsBetweenWatchingAndWatched() throws {
+        let app = launch(seeded: true)
+
+        // Lantern Street is watched and has a new episode coming. Ember Falls has ended.
+        selectTab(app, "Watched")
+        let moveToWatching = moveButton(app, 1007, "Move to Watching")
+        XCTAssertTrue(moveToWatching.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["move-1009"].exists, "An ended show has nothing to go back for")
+        moveToWatching.tap()
+        XCTAssertTrue(row(app, "Lantern Street").waitForNonExistence(timeout: 5))
+        selectTab(app, "Watching")
+        XCTAssertTrue(row(app, "Lantern Street").waitForExistence(timeout: 5))
+
+        // A finished show that is moved back to Watching offers the way out again.
+        selectTab(app, "Watched")
+        row(app, "Ember Falls").tap()
+        app.segmentedControls.buttons["Watching"].tap()
+        app.navigationBars.buttons["BackButton"].tap()
+        selectTab(app, "Watching")
+        let moveToWatched = moveButton(app, 1009, "Move to Watched")
+        scroll(app, toReveal: moveToWatched)
+        moveToWatched.tap()
+        XCTAssertTrue(row(app, "Ember Falls").waitForNonExistence(timeout: 5))
+        selectTab(app, "Watched")
+        XCTAssertTrue(row(app, "Ember Falls").waitForExistence(timeout: 5))
     }
 
     @MainActor
@@ -546,6 +616,13 @@ final class TvTrackerUITests: XCTestCase {
     @MainActor
     private func seasonHeader(_ app: XCUIApplication, _ number: Int) -> XCUIElement {
         app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Season \(number) ·")).firstMatch
+    }
+
+    /// The move button in a row. The row itself takes the same identifier, so match the label too.
+    @MainActor
+    private func moveButton(_ app: XCUIApplication, _ showID: Int, _ label: String) -> XCUIElement {
+        app.buttons.matching(identifier: "move-\(showID)").matching(NSPredicate(format: "label == %@", label))
+            .firstMatch
     }
 
     /// A list row, whose accessibility label starts with the show's name.

@@ -192,6 +192,32 @@ struct EpisodeNotificationsTests {
         #expect(center.pending.map(\.id).sorted() == ["season-1-renewed", "season-4-renewed"])
     }
 
+    @Test func onlyNewsAboutFinishedShowsOffersToWatchAgain() async {
+        insertShow(id: 1, status: .watched, daysAhead: [])
+        insertShow(id: 2, status: .watching, daysAhead: [])
+        let events = (1...2).map { ShowEvent(showID: $0, showName: "Show \($0)", kind: .renewed) }
+
+        await makeNotifications().deliver(events)
+
+        let categories = Dictionary(uniqueKeysWithValues: center.pending.map { ($0.showID, $0.categoryIdentifier) })
+        #expect(categories == [1: PlannedNotification.newSeasonCategory, 2: nil])
+    }
+
+    @Test func weekAheadAlertsGoWhenTheShowIsWatchedAgain() async {
+        let details = ShowDetails.sample(
+            id: 1, seasons: [SeasonSummary(id: 20, number: 2, premiereDate: "2026-12-01")])
+        let show = TrackedShow(details: details, status: .watched, addedAt: now)
+        container.mainContext.insert(show)
+        let notifications = makeNotifications()
+        await notifications.reschedule()
+        #expect(center.pending.map(\.id) == ["premiere-1-2"])
+
+        show.setWatchStatus(.watching, at: now)
+        await notifications.reschedule()
+
+        #expect(center.pending.isEmpty)
+    }
+
     @Test func newsRespectsTheSeasonAlertsSetting() async {
         insertShow(id: 1, status: .watched, daysAhead: [])
         preferences.notifications.seasonAlertsEnabled = false

@@ -128,8 +128,8 @@ final class AppDependencies {
         await notifications.reschedule()
     }
 
-    /// Opens a show when the user taps one of its alerts, marks episodes watched from watch plan
-    /// reminders, and shows alerts while the app is open.
+    /// Opens a show when the user taps one of its alerts, runs the alerts' actions, and shows alerts
+    /// while the app is open.
     private func handleNotificationTaps() {
         SystemNotificationCenter().registerCategories()
         let delegate = NotificationDelegate(
@@ -140,6 +140,9 @@ final class AppDependencies {
                 if let show = library.trackedShow(id: showID) {
                     library.setEpisode(episodeID, watched: true, for: show)
                 }
+            },
+            startWatching: { [library] showID in
+                if let show = library.trackedShow(id: showID) { library.setStatus(.watching, for: show) }
             }
         )
         UNUserNotificationCenter.current().delegate = delegate
@@ -158,12 +161,16 @@ nonisolated final class NotificationDelegate: NSObject, UNUserNotificationCenter
     private let openShow: @MainActor @Sendable (Int) -> Void
     private let markWatched: @MainActor @Sendable (_ showID: Int, _ episodeID: Int) -> Void
 
+    private let startWatching: @MainActor @Sendable (Int) -> Void
+
     init(
         openShow: @escaping @MainActor @Sendable (Int) -> Void,
-        markWatched: @escaping @MainActor @Sendable (_ showID: Int, _ episodeID: Int) -> Void
+        markWatched: @escaping @MainActor @Sendable (_ showID: Int, _ episodeID: Int) -> Void,
+        startWatching: @escaping @MainActor @Sendable (Int) -> Void
     ) {
         self.openShow = openShow
         self.markWatched = markWatched
+        self.startWatching = startWatching
     }
 
     func userNotificationCenter(
@@ -183,6 +190,8 @@ nonisolated final class NotificationDelegate: NSObject, UNUserNotificationCenter
             let episodeID = userInfo[SystemNotificationCenter.episodeIDKey] as? Int
         {
             await markWatched(showID, episodeID)
+        } else if response.actionIdentifier == SystemNotificationCenter.watchSeasonAction {
+            await startWatching(showID)
         } else {
             await openShow(showID)
         }
@@ -209,7 +218,7 @@ nonisolated final class NotificationDelegate: NSObject, UNUserNotificationCenter
             defaults.removePersistentDomain(forName: defaultsSuite)
             if exportsToCalendar { defaults.set(true, forKey: PlanCalendarExporter.enabledKey) }
             // View choices kept in standard defaults, such as calendar filters, start fresh too.
-            for key in ["calendar.showsReleases", "calendar.showsPlans"] {
+            for key in ["calendar.showsReleases", "calendar.showsPlans", "watched.sortOrder"] {
                 UserDefaults.standard.removeObject(forKey: key)
             }
             let dependencies = AppDependencies(
