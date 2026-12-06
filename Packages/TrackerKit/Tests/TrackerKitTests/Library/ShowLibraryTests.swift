@@ -390,6 +390,136 @@ struct ShowLibraryTests {
         #expect(!show.marksAiredEpisodesWatchedOnRefresh)
     }
 
+    // MARK: - Finishing and returning
+
+    /// Three released episodes and none announced after them.
+    private var finishedSeason: [Episode] { Array(season.prefix(3)) }
+
+    @Test func watchingTheLastEpisodeMovesTheShowToWatched() async throws {
+        catalog.setShow(.sample(id: 1, episodes: finishedSeason))
+        let show = await library.track(.sample(id: 1), as: .watching)
+
+        library.markNextEpisodeWatched(for: show)
+        library.markNextEpisodeWatched(for: show)
+        #expect(show.watchStatus == .watching)
+
+        library.markNextEpisodeWatched(for: show)
+        #expect(show.watchStatus == .watched)
+        #expect(show.statusChangedAt == now)
+    }
+
+    @Test func finishingAShowThatAwaitsRenewalMovesItToWatched() async throws {
+        let seasons = [SeasonSummary(id: 10, number: 1, episodeCount: 3, premiereDate: "2026-10-01")]
+        catalog.setShow(.sample(id: 1, episodes: finishedSeason, runStatus: .toBeDetermined, seasons: seasons))
+        let show = await library.track(.sample(id: 1), as: .watching)
+
+        library.markWatched(through: 3, for: show)
+
+        #expect(show.watchStatus == .watched)
+        #expect(library.comeback(of: show) == nil)
+    }
+
+    @Test func everyWayOfMarkingEpisodesCanFinishAShow() async throws {
+        let marks: [(ShowLibrary, TrackedShow) -> Void] = [
+            { $0.setEpisodes([1, 2, 3], watched: true, for: $1) },
+            { $0.markWatched(through: 3, for: $1) },
+            { $0.markAllAiredEpisodesWatched(for: $1) },
+        ]
+        for (index, mark) in marks.enumerated() {
+            let id = index + 1
+            catalog.setShow(.sample(id: id, episodes: finishedSeason))
+            let show = await library.track(.sample(id: id), as: .watching)
+
+            mark(library, show)
+
+            #expect(show.watchStatus == .watched, "Way \(index)")
+        }
+    }
+
+    @Test func finishingKeepsSkippedEpisodesUnwatched() async throws {
+        catalog.setShow(.sample(id: 1, episodes: finishedSeason))
+        let show = await library.track(.sample(id: 1), as: .watching)
+
+        library.setEpisode(3, watched: true, for: show)
+
+        #expect(show.watchStatus == .watched)
+        #expect(show.watchedEpisodeIDs == [3])
+    }
+
+    @Test func aShowWithMoreEpisodesToComeStaysInWatching() async throws {
+        catalog.setShow(.sample(id: 1, episodes: season))
+        let show = await library.track(.sample(id: 1), as: .watching)
+
+        library.markAllAiredEpisodesWatched(for: show)
+
+        #expect(show.watchStatus == .watching)
+        #expect(!library.isFinished(show))
+    }
+
+    @Test func aWatchlistShowDoesNotMoveByItself() async throws {
+        catalog.setShow(.sample(id: 1, episodes: finishedSeason))
+        let show = await library.track(.sample(id: 1), as: .wantToWatch)
+
+        library.markAllAiredEpisodesWatched(for: show)
+
+        #expect(show.watchStatus == .wantToWatch)
+    }
+
+    @Test func aFinishedShowMovedBackStaysInWatching() async throws {
+        catalog.setShow(.sample(id: 1, episodes: finishedSeason))
+        let show = await library.track(.sample(id: 1), as: .watched)
+        library.setStatus(.watching, for: show)
+
+        // Neither a refresh nor checking an old episode again finishes it a second time.
+        try await library.refresh(show)
+        library.setEpisode(1, watched: true, for: show)
+
+        #expect(show.watchStatus == .watching)
+        #expect(library.isFinished(show))
+    }
+
+    @Test func aShowWithoutLoadedEpisodesIsNotFinished() async throws {
+        catalog.setFailure(.offline, for: 1)
+        let show = await library.track(.sample(id: 1, episodes: finishedSeason), as: .watching)
+
+        library.markAllAiredEpisodesWatched(for: show)
+
+        #expect(show.watchStatus == .watching)
+        #expect(!library.isFinished(show))
+    }
+
+    @Test func aWatchedShowReturnsWhenItGetsNewEpisodes() async throws {
+        catalog.setShow(.sample(id: 1, episodes: finishedSeason))
+        let show = await library.track(.sample(id: 1), as: .watched)
+        #expect(library.comeback(of: show) == nil)
+
+        catalog.setShow(.sample(id: 1, episodes: season))
+        try await library.refresh(show)
+        #expect(library.comeback(of: show) == .episodes(season[3]))
+    }
+
+    @Test func aRenewalWithoutEpisodesIsAReturn() async throws {
+        let first = SeasonSummary(id: 10, number: 1, premiereDate: "2026-10-01")
+        catalog.setShow(.sample(id: 1, episodes: finishedSeason, seasons: [first]))
+        let show = await library.track(.sample(id: 1), as: .watched)
+        #expect(library.comeback(of: show) == nil)
+
+        catalog.setShow(
+            .sample(id: 1, episodes: finishedSeason, seasons: [first, SeasonSummary(id: 20, number: 2)]))
+        try await library.refresh(show)
+
+        #expect(library.comeback(of: show) == .season(2))
+    }
+
+    @Test func anEndedShowDoesNotReturnForAnEmptySeason() async throws {
+        let seasons = [SeasonSummary(id: 10, number: 1), SeasonSummary(id: 20, number: 2)]
+        catalog.setShow(.sample(id: 1, episodes: finishedSeason, runStatus: .ended, seasons: seasons))
+
+        let show = await library.track(.sample(id: 1), as: .watched)
+
+        #expect(library.comeback(of: show) == nil)
+    }
+
     // MARK: - Watch plans
 
     @Test func planningAnEpisodeAgainMovesThePlan() async throws {

@@ -6,10 +6,14 @@ public struct PlannedNotification: Equatable, Sendable, Identifiable {
     public static let identifierPrefix = "episode-"
     /// Scheduled watch plan reminders, which are also replaced whenever the plan is rebuilt.
     public static let planIdentifierPrefix = "plan-"
+    /// Scheduled alerts a week before a finished show returns, also replaced on each rebuild.
+    public static let premiereIdentifierPrefix = "premiere-"
     /// Every prefix of scheduled alerts. News alerts use other identifiers, so rebuilding keeps them.
-    public static let scheduledPrefixes = [identifierPrefix, planIdentifierPrefix]
+    public static let scheduledPrefixes = [identifierPrefix, planIdentifierPrefix, premiereIdentifierPrefix]
     /// Alerts with a Mark Watched action.
     public static let watchPlanCategory = "WATCH_PLAN"
+    /// Alerts about a finished show, with a Watch New Season action.
+    public static let newSeasonCategory = "NEW_SEASON"
 
     public var id: String
     public var showID: Int
@@ -69,6 +73,8 @@ public struct NotificationSource: Sendable {
     public var scope: Scope
     /// Episodes whose titles would be spoilers, so alerts leave them out.
     public var hiddenEpisodeIDs: Set<Int>
+    /// The show's seasons, which can be dated before their episodes are listed.
+    public var seasons: [SeasonSummary]
 
     public init(
         showID: Int,
@@ -76,8 +82,10 @@ public struct NotificationSource: Sendable {
         platformName: String?,
         episodes: [Episode],
         scope: Scope = .allEpisodes,
-        hiddenEpisodeIDs: Set<Int> = []
+        hiddenEpisodeIDs: Set<Int> = [],
+        seasons: [SeasonSummary] = []
     ) {
+        self.seasons = seasons
         self.showID = showID
         self.showName = showName
         self.platformName = platformName
@@ -102,8 +110,8 @@ public struct NotificationPlanner: Sendable {
 
     /// The soonest future episode alerts across all `sources`, at most `maximumPending`.
     ///
-    /// Episode alerts follow `isEnabled`; season premiere alerts for finished shows follow
-    /// `seasonAlertsEnabled`.
+    /// Episode alerts follow `isEnabled`; season premiere alerts for finished shows, a week ahead and
+    /// on the day, follow `seasonAlertsEnabled`.
     public func plan(
         for sources: [NotificationSource],
         reminders: [PlanReminderSource] = [],
@@ -127,6 +135,7 @@ public struct NotificationPlanner: Sendable {
             case .seasonPremieres:
                 guard preferences.seasonAlertsEnabled else { continue }
                 episodes = source.episodes.filter(Self.isLaterSeasonPremiere)
+                planned += weekAheadNotifications(for: source, preferences: preferences, now: now)
             }
             for episode in episodes {
                 guard let fireDate = fireDate(for: episode, preferences: preferences), fireDate > now else {
@@ -174,6 +183,56 @@ public struct NotificationPlanner: Sendable {
         )
     }
 
+    /// One alert for each later season, a week before it starts, at the user's alert time.
+    private func weekAheadNotifications(
+        for source: NotificationSource,
+        preferences: NotificationPreferences,
+        now: Date
+    ) -> [PlannedNotification] {
+        var premieres: [Int: Date] = [:]
+        for season in source.seasons {
+            guard let number = season.number, number > 1,
+                let components = season.premiereDate.flatMap(Episode.dateComponents(fromAirdate:)),
+                let day = calendar.date(from: components)
+            else { continue }
+            premieres[number] = day
+        }
+        // A listed first episode is more exact than the season's date.
+        for episode in source.episodes where Self.isLaterSeasonPremiere(episode) {
+            if let season = episode.season { premieres[season] = episode.releaseDay(in: calendar) }
+        }
+        return premieres.compactMap { season, premiere in
+            guard let weekBefore = calendar.date(byAdding: .day, value: -7, to: premiere),
+                let fireDate = reminderTime(on: weekBefore, preferences: preferences), fireDate > now
+            else { return nil }
+            let date = formattedDate(premiere)
+            let body =
+                if let platform = source.platformName {
+                    String(
+                        localized: "One week until season \(season) on \(platform). It premieres \(date).",
+                        bundle: .module,
+                        locale: locale
+                    )
+                } else {
+                    String(
+                        localized: "One week until season \(season). It premieres \(date).",
+                        bundle: .module,
+                        locale: locale
+                    )
+                }
+            return PlannedNotification(
+                id: PlannedNotification.premiereIdentifierPrefix + "\(source.showID)-\(season)",
+                showID: source.showID,
+                title: source.showName,
+                subtitle: "",
+                body: body,
+                fireDate: fireDate,
+                fireComponents: calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fireDate),
+                categoryIdentifier: PlannedNotification.newSeasonCategory
+            )
+        }
+    }
+
     /// "Time to watch" at the planned moment, with a Mark Watched action.
     private func reminder(for plan: WatchPlan, of source: PlanReminderSource) -> PlannedNotification {
         let body =
@@ -209,16 +268,20 @@ public struct NotificationPlanner: Sendable {
     }
 
     func fireDate(for episode: Episode, preferences: NotificationPreferences) -> Date? {
-        let reminder = calendar.date(
-            bySettingHour: preferences.reminderHour,
-            minute: preferences.reminderMinute,
-            second: 0,
-            of: episode.releaseDay(in: calendar)
-        )
+        let reminder = reminderTime(on: episode.releaseDay(in: calendar), preferences: preferences)
         switch preferences.timing {
         case .releaseDay: return reminder
         case .atRelease: return episode.hasAirtime ? episode.airstamp : reminder
         }
+    }
+
+    private func reminderTime(on day: Date, preferences: NotificationPreferences) -> Date? {
+        calendar.date(
+            bySettingHour: preferences.reminderHour,
+            minute: preferences.reminderMinute,
+            second: 0,
+            of: day
+        )
     }
 
     private func notification(
@@ -237,7 +300,8 @@ public struct NotificationPlanner: Sendable {
             ),
             body: body(for: episode, platform: source.platformName, firingAt: fireDate),
             fireDate: fireDate,
-            fireComponents: calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fireDate)
+            fireComponents: calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fireDate),
+            categoryIdentifier: source.scope == .seasonPremieres ? PlannedNotification.newSeasonCategory : nil
         )
     }
 
@@ -302,6 +366,10 @@ public struct NotificationPlanner: Sendable {
         guard let components = Episode.dateComponents(fromAirdate: airdate),
             let date = calendar.date(from: components)
         else { return airdate }
+        return formattedDate(date)
+    }
+
+    private func formattedDate(_ date: Date) -> String {
         var style = Date.FormatStyle(date: .long, time: .omitted, locale: locale, calendar: calendar)
         style.timeZone = calendar.timeZone
         return date.formatted(style)

@@ -69,6 +69,7 @@ struct ProgressSection: View {
                 withAnimation { library.markNextEpisodeWatched(for: show) }
             } label: {
                 Label("Mark \(episode.code ?? String(localized: "Episode")) Watched", systemImage: "checkmark")
+                    .labelStyle(.prominent)
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.glassProminent)

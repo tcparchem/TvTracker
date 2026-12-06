@@ -159,15 +159,39 @@ public final class ShowLibrary {
         WatchProgress(episodes: show.knownEpisodes, watchedIDs: Set(show.watchedEpisodeIDs), now: now())
     }
 
+    /// `true` when the user has watched every episode and none are listed to come. A season that is
+    /// announced without episodes doesn't count.
+    public func isFinished(_ show: TrackedShow) -> Bool {
+        // Until the first refresh, the episode list may be incomplete.
+        show.lastRefreshedAt != nil && progress(for: show).isFinished
+    }
+
+    /// What's new in a show since the user finished it, or `nil` when there's nothing to go back for.
+    public func comeback(of show: TrackedShow) -> ShowComeback? {
+        guard show.lastRefreshedAt != nil else { return nil }
+        let progress = progress(for: show)
+        if progress.hasStarted, let next = progress.nextUp { return .episodes(next) }
+        // A renewal usually lists the season before its episodes. Ended shows can keep empty seasons.
+        guard show.runStatus != .ended,
+            let listed = progress.episodes.compactMap(\.season).max(),
+            let announced = show.seasons.compactMap(\.number).max(),
+            announced > listed
+        else { return nil }
+        return .season(announced)
+    }
+
     public func setEpisode(_ episodeID: Int, watched: Bool, for show: TrackedShow) {
         setEpisodes([episodeID], watched: watched, for: show)
     }
 
-    /// Marks several episodes, such as a whole season, watched or unwatched.
+    /// Marks several episodes, such as a whole season, watched or unwatched. Finishing a show that
+    /// is being watched moves it to the watched list.
     public func setEpisodes(_ episodeIDs: [Int], watched: Bool, for show: TrackedShow) {
-        var ids = Set(show.watchedEpisodeIDs)
-        if watched { ids.formUnion(episodeIDs) } else { ids.subtract(episodeIDs) }
-        show.watchedEpisodeIDs = ids.sorted()
+        movingToWatchedIfFinished(show) {
+            var ids = Set(show.watchedEpisodeIDs)
+            if watched { ids.formUnion(episodeIDs) } else { ids.subtract(episodeIDs) }
+            show.watchedEpisodeIDs = ids.sorted()
+        }
         save()
     }
 
@@ -184,8 +208,18 @@ public final class ShowLibrary {
 
     /// Marks every released episode watched, such as for a show the user finished before tracking it.
     public func markAllAiredEpisodesWatched(for show: TrackedShow) {
-        markAiredEpisodesWatched(in: show)
+        movingToWatchedIfFinished(show) { markAiredEpisodesWatched(in: show) }
         save()
+    }
+
+    /// Moves a show to the watched list when `change` is what finishes it. Only the user's own
+    /// check marks do this, so a show they move back to watching stays there.
+    private func movingToWatchedIfFinished(_ show: TrackedShow, _ change: () -> Void) {
+        let wasFinished = isFinished(show)
+        change()
+        guard !wasFinished, show.watchStatus == .watching, isFinished(show) else { return }
+        // Not `changeStatus`, which would also check off episodes the user skipped.
+        show.setWatchStatus(.watched, at: now())
     }
 
     public func clearProgress(for show: TrackedShow) {

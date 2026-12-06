@@ -100,6 +100,13 @@ public struct ReleaseFormatter: Sendable {
         return String(localized: "\(date) at \(time)", bundle: .module, locale: locale)
     }
 
+    /// When the user finished a show, such as "Nov 1", with the year for earlier years.
+    public func finishDate(_ date: Date) -> String {
+        var style = dateStyle.month(.abbreviated).day()
+        if !calendar.isDate(date, equalTo: now, toGranularity: .year) { style = style.year() }
+        return date.formatted(style)
+    }
+
     /// A heading for a calendar period: "November 2026", "Nov 1 – 7, 2026" or "Sunday, November 1".
     public func title(forPeriodContaining date: Date, scope: EpisodeCalendar.Scope) -> String {
         switch scope {

@@ -81,6 +81,12 @@ struct WatchingView: View {
             )
         } else if progress.hasStarted, let next = progress.nextAiredUp {
             ShowRow(show: show, detail: String(localized: "Up next \(next.code ?? "")"), emphasizesDetail: true)
+        } else if library.isFinished(show) {
+            // Such as a show finished before the app moved shows by itself, or one moved back.
+            HStack {
+                ShowRow(show: show, detail: String(localized: "All caught up"))
+                MoveShowButton(show: show, status: .watched)
+            }
         } else if progress.isCaughtUp {
             ShowRow(show: show, detail: String(localized: "All caught up"))
         } else {

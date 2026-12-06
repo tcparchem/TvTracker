@@ -22,6 +22,8 @@ public struct SystemNotificationCenter: NotificationCenterClient {
     public static let episodeIDKey = "episodeID"
     /// The action on watch plan reminders that marks the episode watched.
     public static let markWatchedAction = "MARK_WATCHED"
+    /// The action on alerts about a finished show that moves it back to watching.
+    public static let watchSeasonAction = "WATCH_SEASON"
 
     public init() {}
 
@@ -38,7 +40,18 @@ public struct SystemNotificationCenter: NotificationCenterClient {
             actions: [markWatched],
             intentIdentifiers: []
         )
-        center.setNotificationCategories([watchPlan])
+        let watchSeason = UNNotificationAction(
+            identifier: Self.watchSeasonAction,
+            title: String(localized: "Watch New Season", bundle: .module),
+            options: [],
+            icon: UNNotificationActionIcon(systemImageName: "play.circle")
+        )
+        let newSeason = UNNotificationCategory(
+            identifier: PlannedNotification.newSeasonCategory,
+            actions: [watchSeason],
+            intentIdentifiers: []
+        )
+        center.setNotificationCategories([watchPlan, newSeason])
     }
 
     private var center: UNUserNotificationCenter { .current() }

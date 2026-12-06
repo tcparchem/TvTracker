@@ -50,6 +50,11 @@ public struct WatchProgress: Equatable, Sendable {
         hasStarted && nextAiredUp == nil
     }
 
+    /// `true` once the user has watched everything, and no more episodes are listed.
+    public var isFinished: Bool {
+        hasStarted && nextUp == nil
+    }
+
     /// The identifiers of `episodeID` and every episode before it in viewing order. Only `episodeID`
     /// when it isn't a known episode.
     public func episodeIDs(through episodeID: Int) -> [Int] {

@@ -9,6 +9,8 @@ struct ShowRow: View {
     let detail: String?
     var trailing: String? = nil
     var emphasizesDetail = false
+    /// A quieter line under the status, such as when the show was finished.
+    var footnote: String? = nil
 
     @ScaledMetric(relativeTo: .headline) private var posterWidth: CGFloat = 44
 
@@ -24,6 +26,11 @@ struct ShowRow: View {
                     VStack(alignment: .leading, spacing: 4) { metadata }
                 }
                 .font(.subheadline)
+                if let footnote {
+                    Text(footnote)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
             }
             Spacer(minLength: 8)
             if let trailing {
@@ -52,14 +59,21 @@ struct ShowRow: View {
 }
 
 extension ShowRow {
-    init(show: TrackedShow, detail: String?, trailing: String? = nil, emphasizesDetail: Bool = false) {
+    init(
+        show: TrackedShow,
+        detail: String?,
+        trailing: String? = nil,
+        emphasizesDetail: Bool = false,
+        footnote: String? = nil
+    ) {
         self.init(
             name: show.name,
             thumbnailURL: show.thumbnailURL,
             platformName: show.displayPlatformName,
             detail: detail,
             trailing: trailing,
-            emphasizesDetail: emphasizesDetail
+            emphasizesDetail: emphasizesDetail,
+            footnote: footnote
         )
     }
 }

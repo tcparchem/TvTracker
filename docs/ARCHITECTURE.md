@@ -212,7 +212,7 @@ stateDiagram-v2
     [*] --> watching: Add to Watching
     [*] --> watched: Add to Watched
     wantToWatch --> watching: Start Watching
-    watching --> watched: Watched
+    watching --> watched: Watched, or last episode checked off
     watched --> watching: Watching
     watching --> wantToWatch
     watched --> wantToWatch
@@ -222,7 +222,7 @@ stateDiagram-v2
 | --- | --- | --- | --- | --- |
 | `wantToWatch` | **Watchlist** | No | No | No |
 | `watching` | **Watching** | All episodes | Yes | Yes |
-| `watched` | **Watched** | Season premieres only | Yes | No |
+| `watched` | **Watched** | Season premieres, and a week before | Yes | No |
 
 ## Storage and migration
 
@@ -287,12 +287,17 @@ SwiftData has no API to start a sync. **Sync Now** saves the context, which star
 - **Next episode** (`nextUp`): The first unwatched episode after the last watched episode. Thus, a skipped episode does not stop progress.
 - **Remaining** (`remainingCount`): Aired episodes from `nextUp` that are not watched.
 - **Caught up** (`isCaughtUp`): The user watched one or more episodes, and no aired episode remains.
+- **Finished** (`isFinished`): The user watched one or more episodes, and no aired or upcoming episode follows them.
 
 Rules in `ShowLibrary`:
 
 - A change to the status `watched` marks all aired episodes as watched.
 - If the episode list is not complete yet, `ShowLibrary` sets `marksAiredEpisodesWatchedOnRefresh`. The next refresh then marks the episodes.
 - A change from `watched` to a different status does not change the watched episodes.
+- `statusChangedAt` is the finish date of a `watched` show. `WatchHistory.sorted(_:by:finishedAt:name:)` orders the **Watched** tab by this date or by name.
+- When the user's check marks finish a show with the status `watching`, the status changes to `watched`. Skipped episodes stay unwatched.
+- A refresh never does this. Thus, a show that the user moves back to `watching` stays there.
+- `comeback(of:)` gives new episodes or an announced season of a finished show. The **Watched** tab shows a button for these shows.
 
 ## Notifications
 
@@ -314,8 +319,11 @@ flowchart TD
 
 - Episode alerts use the identifier `episode-<episodeID>` and a `UNCalendarNotificationTrigger`. The trigger uses wall-clock components, so the alert follows the device into a new time zone.
 - News alerts use `season-<showID>-...` identifiers. A reschedule does not remove them.
+- A show with the status `watched` also gets an alert 7 days before a later season starts. Its identifier is `premiere-<showID>-<season>`. A reschedule replaces it. The date comes from the first episode, or from the season if no episode is listed.
+- If less than 7 days remain when the app learns the date, there is no week-ahead alert.
+- Alerts about a `watched` show have the category `NEW_SEASON`. Its **Watch New Season** action changes the status to `watching`.
 - Plan reminders use the identifier `plan-<planID>` and the category `WATCH_PLAN`. This category has the **Mark Watched** action. A reschedule replaces all `episode-` and `plan-` requests. Reminders are for plans of all shows, but not for watched episodes.
-- `NotificationDelegate` handles the **Mark Watched** action. It reads `showID` and `episodeID` from `userInfo` and calls `ShowLibrary.setEpisode(_:watched:for:)`.
+- `NotificationDelegate` handles the two actions. For **Mark Watched**, it reads `showID` and `episodeID` from `userInfo` and calls `ShowLibrary.setEpisode(_:watched:for:)`.
 - iOS keeps a maximum of 64 scheduled requests for each app. The planner keeps the soonest 60.
 - `PreferencesStore` saves `NotificationPreferences` as JSON in `UserDefaults`. The decoder gives default values to keys that are not in the JSON.
 - A tap on an alert opens the show. `NotificationDelegate` reads `showID` from `userInfo` and calls `AppRouter.open(_:)`.

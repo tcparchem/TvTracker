@@ -41,7 +41,7 @@ struct SettingsView: View {
                     Text("New Seasons")
                 } footer: {
                     Text(
-                        "For shows you're watching or have watched: an alert when one is renewed, gets a new season or a premiere date, and on premiere day."
+                        "For shows you're watching or have watched: an alert when one is renewed, gets a new season or a premiere date, and on premiere day. Finished shows also alert you a week before."
                     )
                 }
 

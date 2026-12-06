@@ -45,6 +45,26 @@ struct ShowDetailView: View {
                 .listRowInsets(EdgeInsets())
             }
 
+            if show.watchStatus == .watched, let comeback = library.comeback(of: show) {
+                Section {
+                    Button {
+                        withAnimation { library.setStatus(.watching, for: show) }
+                    } label: {
+                        Label(
+                            comeback.isNewSeason ? "Watch New Season" : "Watch New Episodes",
+                            systemImage: "play.fill"
+                        )
+                        .labelStyle(.prominent)
+                        .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .controlSize(.large)
+                    .accessibilityIdentifier("watchAgainButton")
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                }
+            }
+
             ProgressSection(show: show)
 
             let upcomingEpisode = show.nextEpisode.flatMap { episode in
@@ -226,7 +246,8 @@ struct ShowDetailView: View {
                 return String(localized: "New season alerts are turned off in Settings.")
             }
             return String(
-                localized: "Get an alert if the show is renewed, when a new season is dated, and on premiere day.")
+                localized:
+                    "Get an alert if the show is renewed or dated, a week before a new season, and on premiere day.")
         }
     }
 

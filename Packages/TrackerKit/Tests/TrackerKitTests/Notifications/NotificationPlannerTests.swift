@@ -116,10 +116,53 @@ struct NotificationPlannerTests {
 
         let notifications = plan([watched])
 
-        #expect(notifications.map(\.id) == ["episode-2"])
-        #expect(normalized(notifications[0].body) == "Season 3 premieres today at 9:00 PM on HBO.")
+        #expect(notifications.map(\.id) == ["premiere-7-3", "episode-2"])
+        #expect(normalized(notifications[1].body) == "Season 3 premieres today at 9:00 PM on HBO.")
+        #expect(notifications[1].categoryIdentifier == PlannedNotification.newSeasonCategory)
         #expect(plan([watched]) { $0.seasonAlertsEnabled = false }.isEmpty)
-        #expect(plan([watched]) { $0.isEnabled = false }.count == 1, "Episode alerts don't control premieres")
+        #expect(plan([watched]) { $0.isEnabled = false }.count == 2, "Episode alerts don't control premieres")
+    }
+
+    @Test func finishedShowsAlertAWeekBeforeANewSeason() throws {
+        // 9 PM Eastern on Monday 16 November.
+        let premiere = Episode.sample(id: 2, season: 3, number: 1, airstamp: .iso("2026-11-17T02:00:00Z"))
+        var watched = source([premiere], platform: "Hulu")
+        watched.scope = .seasonPremieres
+
+        let notification = try #require(plan([watched]).first)
+
+        #expect(notification.id == "premiere-7-3")
+        #expect(notification.title == "Signal Fire")
+        #expect(notification.body == "One week until season 3 on Hulu. It premieres November 16, 2026.")
+        #expect(notification.fireComponents == DateComponents(year: 2026, month: 11, day: 9, hour: 9, minute: 0))
+        #expect(notification.categoryIdentifier == PlannedNotification.newSeasonCategory)
+    }
+
+    @Test func aDatedSeasonWithoutEpisodesStillAlertsAWeekBefore() throws {
+        var watched = source([], platform: nil)
+        watched.scope = .seasonPremieres
+        watched.seasons = [
+            SeasonSummary(id: 10, number: 1, premiereDate: "2027-01-01"),
+            SeasonSummary(id: 20, number: 2, premiereDate: "2026-11-20"),
+            SeasonSummary(id: 30, number: 3),
+        ]
+
+        let notifications = plan([watched])
+
+        #expect(notifications.map(\.id) == ["premiere-7-2"], "Only dated later seasons")
+        #expect(notifications.first?.body == "One week until season 2. It premieres November 20, 2026.")
+        #expect(notifications.first?.fireDate == .iso("2026-11-13T14:00:00Z"))
+    }
+
+    @Test func noWeekAheadAlertForWatchingShowsOrWhenLessThanAWeekIsLeft() {
+        let soon = Episode.sample(id: 2, season: 3, number: 1, airstamp: .iso("2026-11-06T02:00:00Z"))
+        let later = Episode.sample(id: 3, season: 4, number: 1, airstamp: .iso("2026-11-20T02:00:00Z"))
+        var watched = source([soon])
+        watched.scope = .seasonPremieres
+
+        #expect(plan([watched]).map(\.id) == ["episode-2"])
+        #expect(plan([source([later])]).map(\.id) == ["episode-3"])
+        #expect(plan([source([later])]).first?.categoryIdentifier == nil)
     }
 
     @Test func premiereWordingForWatchingShowsToo() throws {
