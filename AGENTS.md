@@ -20,6 +20,7 @@ Obey all rules. If a rule and a request do not agree, ask the owner.
 | Format | `make format` |
 | Build | `make build` |
 | Mac Catalyst build | `make build-mac` |
+| Send to an iPhone | `make device DEVICE=<udid>` |
 | Release build | `make build-release` |
 | README and App Store images | `make media` |
 
