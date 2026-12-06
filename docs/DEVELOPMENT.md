@@ -20,6 +20,26 @@ For the structure of the code, refer to [ARCHITECTURE.md](ARCHITECTURE.md).
 
 NOTE: The `Makefile` sets `DEVELOPER_DIR` to `/Applications/Xcode.app/Contents/Developer`. Thus, the commands work also when `xcode-select` points to the Command Line Tools.
 
+## Send a build to your iPhone
+
+Set up the Mac and the iPhone one time:
+
+1. In Xcode, open **Settings > Accounts** and add your Apple Account.
+2. Connect the iPhone to the Mac with a cable, and unlock it.
+3. Tap **Trust** on the iPhone.
+4. On the iPhone, turn on **Settings > Privacy & Security > Developer Mode**.
+5. Run `xcrun devicectl list devices` to make sure that the iPhone is in the list.
+6. Run `xcrun xctrace list devices` to get the UDID of the iPhone.
+
+Send each new build:
+
+1. Connect the Mac and the iPhone to the same network, or connect the cable.
+2. Unlock the iPhone.
+3. Run `make device DEVICE=<udid>`.
+
+The iPhone must have iOS 27.2 or later.
+To send builds when you are not on the same network, use TestFlight.
+
 ## Test layers
 
 | Layer | Location | Framework | Command |

@@ -3,14 +3,24 @@
 export DEVELOPER_DIR ?= /Applications/Xcode.app/Contents/Developer
 
 SIMULATOR ?= iPhone 18 Pro
+# The hardware UDID of your iPhone, for `make device`.
+DEVICE ?=
 DESTINATION := platform=iOS Simulator,name=$(SIMULATOR),OS=27.2
 XCODEBUILD := xcodebuild -project TvTracker.xcodeproj -scheme TvTracker -destination '$(DESTINATION)' -derivedDataPath build/DerivedData
 SOURCES := TvTracker TvTrackerWidgets TvTrackerUITests Packages/TrackerKit/Sources Packages/TrackerKit/Tests Packages/TrackerKit/Package.swift Tools
 
-.PHONY: build build-mac build-release test test-unit test-ui media lint format clean
+.PHONY: device build build-mac build-release test test-unit test-ui media lint format clean
 
 build:
 	$(XCODEBUILD) build
+
+## Builds, signs, installs, and opens the app on your iPhone, by cable or on the same network.
+device:
+	@test -n "$(DEVICE)" || { echo 'Set DEVICE to the UDID of your iPhone: make device DEVICE=<udid>'; exit 1; }
+	xcodebuild -project TvTracker.xcodeproj -scheme TvTracker -destination 'platform=iOS,id=$(DEVICE)' \
+		-derivedDataPath build/DerivedDataDevice -allowProvisioningUpdates -allowProvisioningDeviceRegistration build
+	xcrun devicectl device install app --device '$(DEVICE)' build/DerivedDataDevice/Build/Products/Debug-iphoneos/TvTracker.app
+	xcrun devicectl device process launch --device '$(DEVICE)' com.trevor.TvTracker
 
 ## Builds the Mac Catalyst app without signing, which is enough to check that the code compiles.
 build-mac:
