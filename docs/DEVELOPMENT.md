@@ -6,7 +6,7 @@ For the structure of the code, refer to [ARCHITECTURE.md](ARCHITECTURE.md).
 ## Prepare the environment
 
 1. Install Xcode 27.2 or later.
-2. Install the iOS 27.2 simulator runtime:
+2. Install the iOS 27.3 simulator runtime:
 
    ```bash
    xcodebuild -downloadPlatform iOS
@@ -172,7 +172,7 @@ Do these steps for each visual change:
 The README shows product images in `docs/media`. The script `Tools/Marketing/MakeMedia.swift` makes them from the screenshot tour.
 The tour uses sample data. Debug builds draw sample posters with `SampleArtwork`, so the tour does not use the network.
 
-1. Make sure that the iPhone 18 Pro Max simulator with iOS 27.2 is available.
+1. Make sure that the iPhone 18 Pro Max simulator with iOS 27.3 is available.
 2. Run `make media`. This takes approximately 3 minutes.
 3. Examine each image in `docs/media`. Look for clipped text, bad alignment, and low contrast.
 4. Commit the changed images in `docs/media`.

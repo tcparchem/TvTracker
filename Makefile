@@ -5,7 +5,7 @@ export DEVELOPER_DIR ?= /Applications/Xcode.app/Contents/Developer
 SIMULATOR ?= iPhone 18 Pro
 # The hardware UDID of your iPhone, for `make device`.
 DEVICE ?=
-DESTINATION := platform=iOS Simulator,name=$(SIMULATOR),OS=27.2
+DESTINATION := platform=iOS Simulator,name=$(SIMULATOR),OS=27.3
 XCODEBUILD := xcodebuild -project TvTracker.xcodeproj -scheme TvTracker -destination '$(DESTINATION)' -derivedDataPath build/DerivedData
 SOURCES := TvTracker TvTrackerWidgets TvTrackerUITests Packages/TrackerKit/Sources Packages/TrackerKit/Tests Packages/TrackerKit/Package.swift Tools
 

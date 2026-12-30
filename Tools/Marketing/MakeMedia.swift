@@ -15,7 +15,7 @@ import SwiftUI
 
 let repository = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
 let simulatorName = ProcessInfo.processInfo.environment["MEDIA_SIMULATOR"] ?? "iPhone 18 Pro Max"
-let runtime = ProcessInfo.processInfo.environment["MEDIA_RUNTIME"] ?? "27.2"
+let runtime = ProcessInfo.processInfo.environment["MEDIA_RUNTIME"] ?? "27.3"
 let skipsCapture = CommandLine.arguments.contains("--skip-capture")
 let captureDirectory = repository.appending(path: "build/marketing/screenshots")
 let appStoreDirectory = repository.appending(path: "build/marketing")
@@ -118,7 +118,7 @@ struct DeviceList: Decodable {
     let devices: [String: [Device]]
 }
 
-/// Finds the simulator, for example "iPhone 18 Pro Max" with iOS 27.2, and boots it.
+/// Finds the simulator, for example "iPhone 18 Pro Max" with iOS 27.3, and boots it.
 func bootedSimulator() throws -> String {
     let json = try run(["simctl", "list", "devices", "available", "-j"])
     let list = try JSONDecoder().decode(DeviceList.self, from: Data(json.utf8))
