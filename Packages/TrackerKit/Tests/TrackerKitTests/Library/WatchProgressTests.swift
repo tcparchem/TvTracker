@@ -57,6 +57,33 @@ struct WatchProgressTests {
         #expect(progress.remainingCount == 0)
     }
 
+    @Test func beforeAnyCheckMarkOnlyTheOngoingSeasonCountsAsBehind() {
+        #expect(progress([]).behindCount == 2)
+    }
+
+    @Test func afterACheckMarkEveryReleasedEpisodeFromNextUpCountsAsBehind() {
+        #expect(progress([11]).behindCount == 4)
+        #expect(progress([21]).behindCount == 1)
+        #expect(progress([11, 12, 13, 21, 22]).behindCount == 0)
+    }
+
+    @Test func aFullyReleasedSeasonIsNotOngoing() {
+        let released = WatchProgress(episodes: episodes.filter { $0.id != 23 }, watchedIDs: [], now: now)
+
+        #expect(released.behindCount == 0)
+    }
+
+    @Test func anAnnouncedSeasonIsNotOngoing() {
+        let announced = WatchProgress(
+            episodes: episodes.filter { $0.season == 1 }
+                + [.sample(id: 21, season: 2, number: 1, airstamp: .iso("2026-12-01T02:00:00Z"))],
+            watchedIDs: [],
+            now: now
+        )
+
+        #expect(announced.behindCount == 0)
+    }
+
     @Test func finishedShowHasNothingNext() {
         let finished = WatchProgress(
             episodes: episodes.filter { $0.id != 23 },

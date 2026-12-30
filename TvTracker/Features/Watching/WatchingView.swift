@@ -70,17 +70,22 @@ struct WatchingView: View {
     @ViewBuilder
     private func row(for show: TrackedShow, formatter: ReleaseFormatter) -> some View {
         let progress = library.progress(for: show)
+        let behind = progress.behindCount
         if let episode = show.nextEpisode, formatter.schedule.window(for: episode) != .unscheduled {
-            // Once the user tracks episodes, say how many released ones they still have to watch.
-            let behind = progress.hasStarted ? progress.remainingCount : 0
             ShowRow(
                 show: show,
-                detail: behind > 0
-                    ? String(localized: "\(episode.code ?? "") · \(behind) to watch") : episode.code,
+                detail: behind > 0 ? String(localized: "\(episode.code ?? "") · \(behind) behind") : episode.code,
                 trailing: formatter.shortRelease(for: episode)
             )
         } else if progress.hasStarted, let next = progress.nextAiredUp {
-            ShowRow(show: show, detail: String(localized: "Up next \(next.code ?? "")"), emphasizesDetail: true)
+            let upNext = String(localized: "Up next \(next.code ?? "")")
+            ShowRow(
+                show: show,
+                detail: progress.ongoingSeason != nil ? String(localized: "\(upNext) · \(behind) behind") : upNext,
+                emphasizesDetail: true
+            )
+        } else if behind > 0 {
+            ShowRow(show: show, detail: String(localized: "\(behind) behind"), emphasizesDetail: true)
         } else if library.isFinished(show) {
             // Such as a show finished before the app moved shows by itself, or one moved back.
             HStack {

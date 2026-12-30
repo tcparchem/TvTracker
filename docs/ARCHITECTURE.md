@@ -286,6 +286,8 @@ SwiftData has no API to start a sync. **Sync Now** saves the context, which star
 - **Order**: Season, then episode number.
 - **Next episode** (`nextUp`): The first unwatched episode after the last watched episode. Thus, a skipped episode does not stop progress.
 - **Remaining** (`remainingCount`): Aired episodes from `nextUp` that are not watched.
+- **Ongoing season** (`ongoingSeason`): A season that has aired episodes and upcoming episodes.
+- **Behind** (`behindCount`): The **Watching** tab shows this count. It is `remainingCount`. Before the user watches an episode, it counts only the aired episodes of the ongoing season.
 - **Caught up** (`isCaughtUp`): The user watched one or more episodes, and no aired episode remains.
 - **Finished** (`isFinished`): The user watched one or more episodes, and no aired or upcoming episode follows them.
 
