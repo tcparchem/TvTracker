@@ -552,6 +552,30 @@ final class TvTrackerUITests: XCTestCase {
     }
 
     @MainActor
+    func testPlanningAnUpcomingEpisodeSuggestsItsReleaseDay() throws {
+        let app = launch(seeded: true)
+
+        // Harbor City's episode 3 comes out five days from now, at 8 PM.
+        row(app, "Harbor City").tap()
+        let guideLink = app.buttons["episodeGuideLink"]
+        scroll(app, toReveal: guideLink)
+        guideLink.tap()
+        let episode = app.staticTexts["Episode 3"]
+        XCTAssertTrue(episode.waitForExistence(timeout: 5))
+        episode.press(forDuration: 1)
+        app.buttons["Plan to Watch…"].tap()
+        XCTAssertTrue(app.buttons["savePlanButton"].waitForExistence(timeout: 5))
+        app.buttons["savePlanButton"].tap()
+
+        let calendar = Calendar.current
+        let day = try XCTUnwrap(calendar.date(byAdding: .day, value: 5, to: .now))
+        let release = try XCTUnwrap(calendar.date(bySettingHour: 20, minute: 0, second: 0, of: day))
+        let expected = "Planned \(release.formatted(.dateTime.weekday().month().day().hour().minute()))"
+        let planned = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", expected))
+        XCTAssertTrue(planned.firstMatch.waitForExistence(timeout: 5), "Planned for the release day: \(expected)")
+    }
+
+    @MainActor
     func testSpoilersStayHiddenUntilRevealed() throws {
         let app = launch(seeded: true)
 

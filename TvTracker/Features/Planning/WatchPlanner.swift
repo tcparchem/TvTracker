@@ -60,13 +60,14 @@ struct PlanEpisodeSheet: View {
     @Query(sort: \TrackedShow.name) private var shows: [TrackedShow]
     @State private var showID: Int?
     @State private var episodeID: Int?
-    @State private var date: Date
+    /// The time the user chose, or `nil` to follow the suggestion for the selected episode.
+    @State private var chosenDate: Date?
 
     init(request: PlanRequest) {
         self.request = request
         _showID = State(initialValue: request.show?.showID)
         _episodeID = State(initialValue: request.plan?.episodeID ?? request.episode?.id)
-        _date = State(initialValue: request.plan?.date ?? Self.suggestedTime(on: request.date ?? .now))
+        _chosenDate = State(initialValue: request.plan?.date)
     }
 
     var body: some View {
@@ -93,7 +94,7 @@ struct PlanEpisodeSheet: View {
                 }
 
                 Section {
-                    DatePicker("Watch On", selection: $date)
+                    DatePicker("Watch On", selection: Binding(get: { date }, set: { chosenDate = $0 }))
                         .accessibilityIdentifier("planDatePicker")
                 } footer: {
                     if let plan = existingPlanForSelection, plan.id != request.plan?.id {
@@ -175,6 +176,11 @@ struct PlanEpisodeSheet: View {
         return request.episode?.id == episodeID ? request.episode : nil
     }
 
+    private var date: Date {
+        chosenDate
+            ?? WatchPlan.suggestedDate(for: selectedEpisode, on: request.date ?? .now, calendar: .autoupdatingCurrent)
+    }
+
     /// The plan the selected episode already has, which saving replaces.
     private var existingPlanForSelection: WatchPlan? {
         guard let episodeID else { return nil }
@@ -194,10 +200,5 @@ struct PlanEpisodeSheet: View {
         }
         library.planToWatch(episode, at: date, for: show)
         dismiss()
-    }
-
-    /// 8 PM on `day`, a sensible default evening slot.
-    static func suggestedTime(on day: Date) -> Date {
-        Calendar.current.date(bySettingHour: 20, minute: 0, second: 0, of: day) ?? day
     }
 }
