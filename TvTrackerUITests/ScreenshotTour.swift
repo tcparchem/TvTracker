@@ -28,11 +28,7 @@ final class ScreenshotTour: XCTestCase {
         for _ in 0..<4 where !allOffers.isHittable { app.collectionViews.firstMatch.swipeUp() }
         snapshot(app, "3b-where-to-watch")
         app.navigationBars.buttons["BackButton"].tap()
-        // Scrolling minimized the tab bar; tapping the collapsed tab expands it again.
-        let currentTab = app.tabBars.buttons["Watching"]
-        if currentTab.value as? String == "Collapsed" { currentTab.tap() }
-
-        app.tabBars.buttons["Calendar"].tap()
+        app.selectTab("Calendar")
         XCTAssertTrue(app.staticTexts["periodTitle"].waitForExistence(timeout: 5))
         snapshot(app, "4-calendar-month")
         app.segmentedControls.buttons["Week"].tap()
@@ -51,7 +47,7 @@ final class ScreenshotTour: XCTestCase {
         snapshot(app, "7-settings")
         app.buttons["closeSettingsButton"].tap()
 
-        app.tabBars.buttons["Watchlist"].tap()
+        app.selectTab("Watchlist")
         XCTAssertTrue(app.navigationBars["Watchlist"].waitForExistence(timeout: 5))
         snapshot(app, "8a-watchlist")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Copper Coast")).firstMatch.tap()
@@ -65,9 +61,7 @@ final class ScreenshotTour: XCTestCase {
         app.navigationBars.buttons["BackButton"].tap()
         app.navigationBars.buttons["BackButton"].tap()
 
-        let collapsed = app.tabBars.buttons.matching(NSPredicate(format: "value == %@", "Collapsed")).firstMatch
-        if collapsed.exists { collapsed.tap() }
-        app.tabBars.buttons["Watched"].tap()
+        app.selectTab("Watched")
         XCTAssertTrue(app.navigationBars["Watched"].waitForExistence(timeout: 5))
         snapshot(app, "8d-watched")
         app.buttons["yearFilter"].tap()
@@ -82,8 +76,7 @@ final class ScreenshotTour: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Ember Falls")).firstMatch.tap()
         app.segmentedControls.buttons["Watching"].tap()
         app.navigationBars.buttons["BackButton"].tap()
-        if collapsed.exists { collapsed.tap() }
-        app.tabBars.buttons["Watching"].tap()
+        app.selectTab("Watching")
         let moveToWatched = app.buttons.matching(identifier: "move-1009")
             .matching(NSPredicate(format: "label == %@", "Move to Watched")).firstMatch
         for _ in 0..<6 where !(moveToWatched.exists && moveToWatched.isHittable) {
@@ -91,8 +84,7 @@ final class ScreenshotTour: XCTestCase {
         }
         snapshot(app, "8d-watching-finished")
         moveToWatched.tap()
-        if collapsed.exists { collapsed.tap() }
-        app.tabBars.buttons["Watched"].tap()
+        app.selectTab("Watched")
 
         app.buttons["settingsButton"].tap()
         let developerMenu = app.buttons["developerMenuLink"]
@@ -119,7 +111,7 @@ final class ScreenshotTour: XCTestCase {
         app.navigationBars.buttons["BackButton"].tap()
         app.buttons["closeSettingsButton"].tap()
 
-        app.tabBars.buttons["Search"].tap()
+        app.selectTab("Search")
         snapshot(app, "9-search-empty")
         let searchField = app.searchFields.firstMatch
         searchField.tap()
@@ -136,5 +128,22 @@ final class ScreenshotTour: XCTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+}
+
+extension XCUIApplication {
+    /// Switches tabs, first expanding the tab bar if scrolling minimized it.
+    @MainActor
+    func selectTab(_ name: String) {
+        let button = tabBars.buttons[name]
+        // A minimized tab bar isn't in the accessibility tree on every iOS version. Tap the icon that
+        // stays at the bottom leading corner, as a person does, to expand it.
+        if !button.waitForExistence(timeout: 1) {
+            coordinate(withNormalizedOffset: CGVector(dx: 0.13, dy: 0.94)).tap()
+        } else if button.value as? String == "Collapsed" {
+            button.tap()
+        }
+        XCTAssertTrue(button.waitForExistence(timeout: 5), "The tab bar didn't expand")
+        button.tap()
     }
 }
