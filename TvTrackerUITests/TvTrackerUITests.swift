@@ -25,7 +25,7 @@ final class TvTrackerUITests: XCTestCase {
 
         // Dismiss the keyboard, which covers the tab bar while searching.
         searchField.typeText("\n")
-        selectTab(app, "Watching")
+        app.selectTab("Watching")
         XCTAssertTrue(row(app, "Northern Lights").waitForExistence(timeout: 5))
         // Episode details load right after adding; the show then moves under "Today".
         XCTAssertTrue(
@@ -59,7 +59,7 @@ final class TvTrackerUITests: XCTestCase {
         app.collectionViews.buttons["Watched"].tap()
         XCTAssertTrue(signalFire.waitForNonExistence(timeout: 5))
 
-        selectTab(app, "Watched")
+        app.selectTab("Watched")
         XCTAssertTrue(row(app, "Signal Fire").waitForExistence(timeout: 5))
         XCTAssertTrue(row(app, "Lantern Street").exists, "Seeded watched show is listed")
     }
@@ -81,7 +81,7 @@ final class TvTrackerUITests: XCTestCase {
         app.navigationBars.buttons["BackButton"].tap()
 
         XCTAssertTrue(row(app, "Harbor City").waitForNonExistence(timeout: 5))
-        selectTab(app, "Watched")
+        app.selectTab("Watched")
         let harborCity = row(app, "Harbor City")
         XCTAssertTrue(harborCity.waitForExistence(timeout: 5))
         XCTAssertTrue(harborCity.label.contains("Plex"), "Custom platform replaces the catalog's: \(harborCity.label)")
@@ -108,7 +108,7 @@ final class TvTrackerUITests: XCTestCase {
     @MainActor
     func testCalendarSwitchesBetweenMonthWeekAndDay() throws {
         let app = launch(seeded: true)
-        selectTab(app, "Calendar")
+        app.selectTab("Calendar")
 
         // Month view starts on today, and today's episode is listed under the grid.
         XCTAssertTrue(app.staticTexts["periodTitle"].waitForExistence(timeout: 5))
@@ -140,7 +140,7 @@ final class TvTrackerUITests: XCTestCase {
     @MainActor
     func testListContentKeepsTheSystemMarginsOnIPhone() throws {
         let app = launch(seeded: true)
-        selectTab(app, "Calendar")
+        app.selectTab("Calendar")
 
         let previous = app.buttons["previousPeriodButton"]
         let next = app.buttons["nextPeriodButton"]
@@ -183,9 +183,14 @@ final class TvTrackerUITests: XCTestCase {
         row(app, "Harbor City").tap()
         let toggle = app.switches["showAlertsToggle"]
         scroll(app, toReveal: toggle)
+        // The tab bar floats over the bottom of the list. Bring the switch clear of it before the tap.
+        for _ in 0..<3 where toggle.frame.maxY > app.frame.height - 120 {
+            app.collectionViews.firstMatch.swipeUp(velocity: .slow)
+        }
         XCTAssertEqual(toggle.value as? String, "1")
 
-        toggle.switches.firstMatch.tap()
+        // The switch is at the trailing edge; a tap on the middle of the row doesn't flip it.
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
 
         XCTAssertEqual(toggle.value as? String, "0")
     }
@@ -194,7 +199,7 @@ final class TvTrackerUITests: XCTestCase {
     func testFriendRecommendationGoesOnTheWatchlist() throws {
         let app = launch(seeded: false)
 
-        selectTab(app, "Search")
+        app.selectTab("Search")
         let searchField = app.searchFields.firstMatch
         XCTAssertTrue(searchField.waitForExistence(timeout: 5))
         searchField.tap()
@@ -212,7 +217,7 @@ final class TvTrackerUITests: XCTestCase {
 
         // The alert takes focus from the search field; dismiss the keyboard if it's still up.
         if app.keyboards.firstMatch.exists { app.buttons["Close"].firstMatch.tap() }
-        selectTab(app, "Watchlist")
+        app.selectTab("Watchlist")
         let copperCoast = row(app, "Copper Coast")
         XCTAssertTrue(copperCoast.waitForExistence(timeout: 5))
         XCTAssertTrue(copperCoast.label.contains("From Sam"), copperCoast.label)
@@ -220,7 +225,7 @@ final class TvTrackerUITests: XCTestCase {
         copperCoast.swipeRight()
         app.collectionViews.buttons["Start Watching"].tap()
         XCTAssertTrue(copperCoast.waitForNonExistence(timeout: 5))
-        selectTab(app, "Watching")
+        app.selectTab("Watching")
         XCTAssertTrue(row(app, "Copper Coast").waitForExistence(timeout: 5))
     }
 
@@ -228,7 +233,7 @@ final class TvTrackerUITests: XCTestCase {
     func testEpisodeGuideCoversEverySeasonOfAFinishedShow() throws {
         let app = launch(seeded: true)
 
-        selectTab(app, "Watchlist")
+        app.selectTab("Watchlist")
         row(app, "Copper Coast").tap()
         let guideLink = app.buttons["episodeGuideLink"]
         scroll(app, toReveal: guideLink)
@@ -291,7 +296,7 @@ final class TvTrackerUITests: XCTestCase {
         app.buttons["Mark Show as Watched"].tap()
 
         XCTAssertTrue(signalFire.waitForNonExistence(timeout: 5))
-        selectTab(app, "Watched")
+        app.selectTab("Watched")
         XCTAssertTrue(row(app, "Signal Fire").waitForExistence(timeout: 5))
     }
 
@@ -300,7 +305,7 @@ final class TvTrackerUITests: XCTestCase {
         let app = launch(seeded: true)
 
         // Lantern Street was finished this year and Ember Falls last year.
-        selectTab(app, "Watched")
+        app.selectTab("Watched")
         let lantern = row(app, "Lantern Street")
         let ember = row(app, "Ember Falls")
         XCTAssertTrue(lantern.waitForExistence(timeout: 5))
@@ -323,7 +328,7 @@ final class TvTrackerUITests: XCTestCase {
         let app = launch(seeded: true)
         let lastYear = String(Calendar.current.component(.year, from: .now) - 1)
 
-        selectTab(app, "Watched")
+        app.selectTab("Watched")
         XCTAssertTrue(row(app, "Lantern Street").waitForExistence(timeout: 5))
         XCTAssertTrue(row(app, "Ember Falls").exists)
 
@@ -384,7 +389,7 @@ final class TvTrackerUITests: XCTestCase {
         app.navigationBars.buttons["BackButton"].tap()
         XCTAssertTrue(app.navigationBars["Watching"].waitForExistence(timeout: 5))
         XCTAssertTrue(row(app, "Glass Orchard").waitForNonExistence(timeout: 5))
-        selectTab(app, "Watched")
+        app.selectTab("Watched")
         XCTAssertTrue(row(app, "Glass Orchard").waitForExistence(timeout: 5))
     }
 
@@ -392,7 +397,7 @@ final class TvTrackerUITests: XCTestCase {
     func testShowPageOffersToWatchAReturningShow() throws {
         let app = launch(seeded: true)
 
-        selectTab(app, "Watched")
+        app.selectTab("Watched")
         row(app, "Lantern Street").tap()
         let watchAgain = app.buttons["watchAgainButton"]
         XCTAssertTrue(watchAgain.waitForExistence(timeout: 5))
@@ -407,26 +412,26 @@ final class TvTrackerUITests: XCTestCase {
         let app = launch(seeded: true)
 
         // Lantern Street is watched and has a new episode coming. Ember Falls has ended.
-        selectTab(app, "Watched")
+        app.selectTab("Watched")
         let moveToWatching = moveButton(app, 1007, "Move to Watching")
         XCTAssertTrue(moveToWatching.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["move-1009"].exists, "An ended show has nothing to go back for")
         moveToWatching.tap()
         XCTAssertTrue(row(app, "Lantern Street").waitForNonExistence(timeout: 5))
-        selectTab(app, "Watching")
+        app.selectTab("Watching")
         XCTAssertTrue(row(app, "Lantern Street").waitForExistence(timeout: 5))
 
         // A finished show that is moved back to Watching offers the way out again.
-        selectTab(app, "Watched")
+        app.selectTab("Watched")
         row(app, "Ember Falls").tap()
         app.segmentedControls.buttons["Watching"].tap()
         app.navigationBars.buttons["BackButton"].tap()
-        selectTab(app, "Watching")
+        app.selectTab("Watching")
         let moveToWatched = moveButton(app, 1009, "Move to Watched")
         scroll(app, toReveal: moveToWatched)
         moveToWatched.tap()
         XCTAssertTrue(row(app, "Ember Falls").waitForNonExistence(timeout: 5))
-        selectTab(app, "Watched")
+        app.selectTab("Watched")
         XCTAssertTrue(row(app, "Ember Falls").waitForExistence(timeout: 5))
     }
 
@@ -458,7 +463,7 @@ final class TvTrackerUITests: XCTestCase {
     func testAlreadyWatchedMarksEveryEpisode() throws {
         let app = launch(seeded: false)
 
-        selectTab(app, "Search")
+        app.selectTab("Search")
         let searchField = app.searchFields.firstMatch
         XCTAssertTrue(searchField.waitForExistence(timeout: 5))
         searchField.tap()
@@ -469,7 +474,7 @@ final class TvTrackerUITests: XCTestCase {
         XCTAssertTrue(alreadyWatched.waitForNonExistence(timeout: 5))
 
         if app.keyboards.firstMatch.exists { app.buttons["Close"].firstMatch.tap() }
-        selectTab(app, "Watched")
+        app.selectTab("Watched")
         row(app, "Copper Coast").tap()
         XCTAssertTrue(app.descendants(matching: .any)["caughtUpLabel"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["progressSummary"].label.contains("24 of 24"))
@@ -478,7 +483,7 @@ final class TvTrackerUITests: XCTestCase {
     @MainActor
     func testCalendarFiltersReleasesAndPlans() throws {
         let app = launch(seeded: true)
-        selectTab(app, "Calendar")
+        app.selectTab("Calendar")
         app.segmentedControls.buttons["Day"].tap()
         app.buttons["nextPeriodButton"].tap()
 
@@ -505,7 +510,7 @@ final class TvTrackerUITests: XCTestCase {
     @MainActor
     func testPlanningAnEpisodeFromTheCalendar() throws {
         let app = launch(seeded: true)
-        selectTab(app, "Calendar")
+        app.selectTab("Calendar")
         app.buttons["planButton"].tap()
 
         app.buttons["planShowPicker"].tap()
@@ -573,7 +578,8 @@ final class TvTrackerUITests: XCTestCase {
         let toggle = app.switches["hideSpoilersToggle"]
         scroll(app, toReveal: toggle)
         XCTAssertEqual(toggle.value as? String, "1", "On by default")
-        toggle.switches.firstMatch.tap()
+        // The switch is at the trailing edge; a tap on the middle of the row doesn't flip it.
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
         app.buttons["closeSettingsButton"].tap()
 
         row(app, "Harbor City").tap()
@@ -591,14 +597,6 @@ final class TvTrackerUITests: XCTestCase {
         app.launchArguments = ["-ui-testing"] + (seeded ? ["-seed-library"] : [])
         app.launch()
         return app
-    }
-
-    /// Switches tabs, first expanding the tab bar if scrolling minimized it.
-    @MainActor
-    private func selectTab(_ app: XCUIApplication, _ name: String) {
-        let collapsed = app.tabBars.buttons.matching(NSPredicate(format: "value == %@", "Collapsed")).firstMatch
-        if collapsed.exists { collapsed.tap() }
-        app.tabBars.buttons[name].tap()
     }
 
     /// Scrolls the main list until `element` is on screen; lists only load rows near the viewport.
