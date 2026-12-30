@@ -42,6 +42,8 @@ final class TvTrackerUITests: XCTestCase {
         XCTAssertLessThan(today, row(app, "Northern Lights").frame.minY)
         XCTAssertLessThan(row(app, "Northern Lights").frame.minY, tomorrow)
         XCTAssertGreaterThan(row(app, "Signal Fire").frame.minY, tomorrow)
+        // No episode is checked off, so the six released episodes of the ongoing season are behind.
+        XCTAssertTrue(row(app, "Signal Fire").label.contains("6 behind"), row(app, "Signal Fire").label)
 
         let unscheduled = app.staticTexts["No Upcoming Episodes"]
         scroll(app, toReveal: unscheduled)

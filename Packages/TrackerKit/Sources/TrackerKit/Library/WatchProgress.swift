@@ -45,6 +45,20 @@ public struct WatchProgress: Equatable, Sendable {
         return episodes[start...].count { $0.airstamp <= now && !watchedIDs.contains($0.id) }
     }
 
+    /// The season that's part way through its release: some episodes are out, and more are listed.
+    public var ongoingSeason: Int? {
+        let released = Set(airedEpisodes.compactMap(\.season))
+        return episodes.last { $0.airstamp > now && $0.season.map(released.contains) == true }?.season
+    }
+
+    /// Released episodes the user still has to watch. Before anything is checked off, only those of the
+    /// ongoing season count, so a long-running show doesn't count its whole back catalog.
+    public var behindCount: Int {
+        if hasStarted { return remainingCount }
+        guard let ongoingSeason else { return 0 }
+        return airedEpisodes.count { $0.season == ongoingSeason }
+    }
+
     /// `true` once the user has watched everything released so far.
     public var isCaughtUp: Bool {
         hasStarted && nextAiredUp == nil
