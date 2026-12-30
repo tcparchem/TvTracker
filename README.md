@@ -113,7 +113,7 @@ The app shows credit to TMDB and JustWatch in Settings and on each show page.
 ## Requirements
 
 - macOS with Xcode 27.2 or later
-- The iOS 27.2 simulator runtime
+- The iOS 27.3 simulator runtime
 - A device or simulator with iOS 27.2 or later, or a Mac with macOS 27.2 or later
 
 ## Build and run
