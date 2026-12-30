@@ -41,6 +41,17 @@ public struct WatchPlan: Codable, Hashable, Sendable, Identifiable {
         )
     }
 
+    /// The time to offer for watching `episode`: 8 PM on `day`, but never before the episode is out.
+    ///
+    /// An episode that comes out after `day` moves the suggestion to its release day, and one that
+    /// airs later than 8 PM moves it to the air time.
+    public static func suggestedDate(for episode: Episode?, on day: Date, calendar: Calendar) -> Date {
+        let day = max(calendar.startOfDay(for: day), episode?.releaseDay(in: calendar) ?? .distantPast)
+        let evening = calendar.date(bySettingHour: 20, minute: 0, second: 0, of: day) ?? day
+        guard let episode, episode.hasAirtime else { return evening }
+        return max(evening, episode.airstamp)
+    }
+
     /// Short episode code such as `S2 E5`.
     public var code: String? {
         Episode(
