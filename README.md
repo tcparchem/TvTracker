@@ -71,7 +71,7 @@ The app runs on iOS 27.2 or later, and on macOS 27.2 or later.
 3. Select a simulator, or **My Mac (Mac Catalyst)**.
 4. Push **Run** (⌘R).
 
-To use an iPhone, refer to [Send a build to your iPhone](docs/DEVELOPMENT.md#send-a-build-to-your-iphone).
+The simulator needs no setup. To use a Mac or an iPhone, first [set your own signing team](docs/DEVELOPMENT.md#send-a-build-to-your-iphone).
 
 ```bash
 make test-unit   # Unit tests on the Mac
@@ -94,3 +94,13 @@ Show data comes from the [TVmaze API](https://www.tvmaze.com/api), with the [CC 
 
 **Where to Watch** data comes from [JustWatch](https://www.justwatch.com) through the [TMDB API](https://developer.themoviedb.org).
 This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+## License
+
+The source code has the [Apache License 2.0](LICENSE).
+If you share this code or your version of it, include the [NOTICE](NOTICE) file.
+
+The license does not include these items:
+
+- The name **TV Tracker** and the app icon.
+- The saved TVmaze and TMDB responses in the test fixtures. Their owners' terms apply.
