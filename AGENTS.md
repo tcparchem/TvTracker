@@ -5,7 +5,7 @@ Obey all rules. If a rule and a request do not agree, ask the owner.
 
 ## Read first
 
-1. Read [README.md](README.md) for the features.
+1. Read [docs/USER_GUIDE.md](docs/USER_GUIDE.md) for the features.
 2. Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the modules, the data flow, and the data model.
 3. Read [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for the procedures. Use the correct procedure for your change.
 
