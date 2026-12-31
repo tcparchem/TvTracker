@@ -20,7 +20,39 @@ For the structure of the code, refer to [ARCHITECTURE.md](ARCHITECTURE.md).
 
 NOTE: The `Makefile` sets `DEVELOPER_DIR` to `/Applications/Xcode.app/Contents/Developer`. Thus, the commands work also when `xcode-select` points to the Command Line Tools.
 
+## Add the TMDB token
+
+The **Where to Watch** section operates only with a TMDB token. Without the token, the app does not show the section.
+
+1. Make a free account on [TMDB](https://www.themoviedb.org/signup).
+2. Go to [API settings](https://www.themoviedb.org/settings/api) and copy the **API Read Access Token**.
+3. Copy the example file:
+
+   ```bash
+   cp Config/Secrets.example.xcconfig Config/Secrets.xcconfig
+   ```
+
+4. In `Config/Secrets.xcconfig`, replace `your-token` with your token.
+5. Build the app again.
+
+Git ignores `Config/Secrets.xcconfig`. Do not commit your token.
+
+## Sample data
+
+To see the app with sample data and no network, add these launch arguments to the scheme:
+
+```text
+-ui-testing -seed-library
+```
+
 ## Send a build to your iPhone
+
+Before the first build, set up the signing of the project:
+
+1. Make sure that you are a member of the Apple Developer Program. iCloud sync does not operate with a free Personal Team.
+2. Select the `TvTracker` target.
+3. In **Signing & Capabilities**, select your development team.
+4. If you change the bundle identifier `com.trevor.TvTracker`, also change the iCloud container `iCloud.com.trevor.TvTracker`. Change it in `TvTracker.entitlements` and in `TrackerStore.iCloudContainerIdentifier`.
 
 Set up the Mac and the iPhone one time:
 
@@ -39,6 +71,17 @@ Send each new build:
 
 The iPhone must have iOS 27.2 or later.
 To send builds when you are not on the same network, use TestFlight.
+
+## Developer menu
+
+Debug builds have a developer menu. Release builds do not have it.
+
+1. Shake the device. In the simulator, select **Device > Shake** (⌃⌘Z).
+2. Alternatively, open **Settings** and select **Developer Menu**.
+3. Select **Network Traffic** to see each request to TVmaze, with its status, time, headers, and body.
+4. Select a request, then tap the copy button to copy it as a `curl` command.
+
+The log stays in memory only. The app deletes it when the app stops. The log does not include poster images.
 
 ## Test layers
 
